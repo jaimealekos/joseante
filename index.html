@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>joseante · animación de la cabecera</title>
+<meta name="description" content="El ladrón en pixel art de joseante: todas sus escenas, gestos, sucesos del ambiente y dibujos, para jugar con ellos.">
+<!-- Página pública del ladrón. Se sirve tal cual (GitHub Pages o cualquier
+     web): js/ y fonts/ son copias de assets/ui que hace actualizar.py. -->
+<style>
+  @font-face { font-family: "Iosevka"; src: url("fonts/iosevka-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Iosevka"; src: url("fonts/iosevka-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+  :root {
+    --ink-0: #060A07; --ink-1: #0B110D; --ink-2: #121A14; --ink-3: #1A251D;
+    --line: #2A3A2E; --edge: #648069;
+    --fg-0: #F4F8EA; --fg-1: #DDE8D4; --fg-2: #A9BDA8; --fg-3: #82998A;
+    --accent: #E8BE56; --accent-2: #F4D588; --act: #62E08F; --err: #F4816F;
+    --font: "Iosevka", "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--ink-0); }
+  body { margin: 0; color: var(--fg-1); font: 15px/1.6 var(--font); }
+  a { color: var(--accent); }
+  header, main, footer { max-width: 1920px; margin: 0 auto; padding: 0 24px; }
+  header { padding-top: 28px; }
+  h1 { margin: 0; font-size: 30px; font-weight: 600; color: var(--accent); letter-spacing: 0.02em; }
+  h1 small { color: var(--fg-3); font-size: 15px; font-weight: 400; margin-left: 1ch; }
+  .lede { margin: 6px 0 18px; color: var(--fg-2); max-width: 90ch; }
+  .stage-wrap { background: var(--ink-1); border: 1px solid var(--line); padding: 12px; overflow-x: auto; }
+  #pano { display: block; margin: 0 auto; image-rendering: pixelated; cursor: pointer; }
+  .caption { display: flex; flex-wrap: wrap; gap: 4px 3ch; margin-top: 8px; color: var(--fg-3); font-size: 13px; }
+  .caption b { color: var(--act); font-weight: 400; }
+  .tabs { display: flex; gap: 0; margin: 24px 0 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .tab { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--fg-3); font: inherit; padding: 6px 2ch; cursor: pointer; }
+  .tab[aria-selected="true"] { color: var(--fg-0); border-bottom-color: var(--accent); }
+  .tab:hover { color: var(--fg-1); }
+  section.panel { padding: 16px 0 8px; }
+  section.panel[hidden] { display: none; }
+  .note { color: var(--fg-3); font-size: 13px; margin: 0 0 12px; max-width: 100ch; }
+  .grid { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn { background: var(--ink-2); color: var(--fg-1); border: 1px solid var(--line); font: inherit; padding: 4px 1.5ch; cursor: pointer; }
+  .btn:hover { border-color: var(--edge); color: var(--fg-0); }
+  .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--ink-0); }
+  .btn--small { padding: 2px 1ch; font-size: 13px; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 3ch; margin: 12px 0; }
+  label { display: flex; gap: 1ch; align-items: center; color: var(--fg-2); }
+  label > span:first-child { min-width: 13ch; color: var(--fg-3); }
+  select, input[type="number"], input[type="date"], input[type="time"] { background: var(--ink-2); color: var(--fg-1); border: 1px solid var(--line); font: inherit; padding: 2px 0.5ch; }
+  input[type="range"] { accent-color: var(--accent); flex: 1; }
+  input[type="checkbox"] { accent-color: var(--accent); }
+  .sim { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .sim .btn { text-align: left; padding: 10px 1.5ch; }
+  .sim .btn small { display: block; color: var(--fg-3); font-size: 12px; }
+  .sim .btn[aria-pressed="true"] small { color: var(--ink-1); }
+  .clock { display: flex; flex-wrap: wrap; gap: 10px 2ch; align-items: center; margin: 14px 0 0; }
+  .gallery h3 { color: var(--accent); font-weight: 400; font-size: 15px; margin: 22px 0 8px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+  .tile { background: var(--ink-1); border: 1px solid var(--line); padding: 8px 6px 4px; text-align: center; }
+  .tile canvas { image-rendering: pixelated; display: block; margin: 0 auto 4px; }
+  .tile div { font-size: 12px; color: var(--fg-3); overflow-wrap: anywhere; }
+  .tile div b { color: var(--fg-2); font-weight: 400; }
+  footer { color: var(--fg-3); font-size: 13px; padding: 32px 24px 40px; }
+  @media (max-width: 700px) { header, main, footer { padding-left: 12px; padding-right: 12px; } h1 { font-size: 24px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>joseante · animación de la cabecera <small>pixel art, 8 fotogramas por segundo</small></h1>
+  <p class="lede">La cabecera de <a href="https://github.com/jaimealekos/joseante">joseante</a> muestra una escena en pixel art que sigue el estado del programa: búsqueda, descarga, conversión, errores y reposo. Esta página reproduce todas las escenas, los sucesos del ambiente y los dibujos. Al pulsar sobre el personaje, saluda.</p>
+</header>
+
+<main>
+  <div class="stage-wrap"><canvas id="pano" width="418" height="48" aria-label="La habitación del ladrón"></canvas></div>
+  <div class="caption" id="caption" aria-live="polite"></div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-tab="sim">Simular un trabajo</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="hand">Escenas a mano</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="room">La habitación</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="art">Todos los dibujos</button>
+  </div>
+
+  <section class="panel" id="tab-sim">
+    <p class="note">El mismo director que usa el programa, alimentado con un trabajo de mentira. El ladrón decide solo qué hacer y cuándo cambiar de escena.</p>
+    <div class="sim" id="sims"></div>
+  </section>
+
+  <section class="panel" id="tab-hand" hidden>
+    <p class="note">Elige la escena, su variación y un gesto encima. Al cambiar de escena el ladrón va andando de una pose a otra, como en el programa.</p>
+    <div class="controls">
+      <label><span>escena</span><select id="scene"></select></label>
+      <label><span>variación</span><select id="variation"></select></label>
+      <label><span>qué baja</span><select id="format"><option value="flac">FLAC (oro)</option><option value="mp3">MP3 (verde)</option><option value="video">vídeo (bobina)</option></select></label>
+      <label><span>velocidad de red</span><select id="speedBand"><option value="lenta">lenta (puntillas)</option><option value="normal" selected>normal</option><option value="rapida">rápida (pierde el gorro)</option></select></label>
+      <label><span>saco</span><input type="range" id="sack" min="0" max="4" value="2"></label>
+      <label><span>discos a la vez</span><input type="range" id="stack" min="1" max="3" value="1"></label>
+      <label><span>notas en el clavo</span><input type="range" id="notes" min="0" max="5" value="0"></label>
+      <label><span>puesto en la cola</span><input type="number" id="place" min="0" max="999" placeholder="—" style="width:7ch"></label>
+      <label><input type="checkbox" id="flac"> todo en FLAC (saco de oro)</label>
+      <label><input type="checkbox" id="cheer"> salto de alegría al terminar</label>
+      <label><input type="checkbox" id="drop"> el disco cae del cielo (vídeo corto)</label>
+    </div>
+    <p class="note">Gestos (se superponen a la escena):</p>
+    <div class="grid" id="gestures"></div>
+  </section>
+
+  <section class="panel" id="tab-room" hidden>
+    <p class="note">La habitación vive aunque el programa esté parado: la hora cambia la luz, la luna sale con su fase real y en Nochevieja y San Juan hay fuegos artificiales.</p>
+    <div class="controls">
+      <label><span>hora</span><input type="range" id="hour" min="0" max="1439" step="5"><output id="hour-out"></output></label>
+      <label><span>fecha</span><input type="date" id="date"></label>
+      <label><span>el tiempo corre</span><select id="rate"><option value="1">a su ritmo</option><option value="60">×60</option><option value="600">×600</option></select></label>
+      <label><input type="checkbox" id="working"> hay una descarga en marcha (asoma la policía)</label>
+    </div>
+    <div class="grid" style="margin-bottom:10px">
+      <button class="btn btn--small" data-date="12-31" data-time="23:50">Nochevieja</button>
+      <button class="btn btn--small" data-date="06-23" data-time="23:30">San Juan</button>
+      <button class="btn btn--small" data-time="12:00">mediodía</button>
+      <button class="btn btn--small" data-time="20:00">atardecer</button>
+      <button class="btn btn--small" data-time="02:00">madrugada</button>
+      <button class="btn btn--small" data-time="now">ahora</button>
+    </div>
+    <p class="note">Sucesos: pulsa para verlos ya (algunos solo caben si la habitación es ancha).</p>
+    <div class="grid" id="events"></div>
+  </section>
+
+  <section class="panel gallery" id="tab-art" hidden>
+    <p class="note">Cada dibujo está escrito a mano como texto, un carácter por píxel. Las acciones con varios fotogramas se animan.</p>
+    <div id="gallery"></div>
+  </section>
+
+  <div class="clock">
+    <button class="btn" id="pause">pausa</button>
+    <button class="btn" id="step">+1 fotograma</button>
+    <label><span>velocidad</span><select id="speed"><option value="0.25">×¼</option><option value="0.5">×½</option><option value="1" selected>×1</option><option value="2">×2</option></select></label>
+  </div>
+</main>
+
+<footer>
+  Dibujos, animación y programa: Jaime Alekos · licencia MIT · fuente Iosevka (OFL).
+</footer>
+
+<script src="js/ladron-personaje.js"></script>
+<script src="js/ladron-atrezo.js"></script>
+<script src="js/ladron-director.js"></script>
+<script src="js/ladron-escena.js"></script>
+<script src="js/ladron-decorado.js"></script>
+<script src="js/ladron-ambiente.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const FRAME_MS = 125; // 8 fps, como el programa
+
+/* ---------- Nombres legibles ---------- */
+const SCENE_NAMES = {
+  reposo: "en reposo", dormido: "dormido", llega: "llega un trabajo", leyendo: "estudia el plano",
+  esperando_usuario: "espera tu respuesta", revisar: "revisa pistas", buscando: "busca",
+  abriendo: "abre la caja fuerte", bajando: "roba discos", turno_soulseek: "hace cola en Soulseek",
+  convirtiendo: "convierte", etiquetando: "etiqueta", error: "algo falló", cancelado: "cancelado", terminado: "terminado",
+};
+const VARIATION_NAMES = {
+  base: "la de siempre", bostezar: "bosteza", dormitar: "dormita", soplar_vinilo: "sopla un disco", mirar_reloj: "mira el reloj",
+  silbar: "silba", polilla: "persigue una polilla", rascar_cabeza: "se rasca la cabeza", contar_dedos: "cuenta con los dedos",
+  marcar_tiza: "marca con tiza", senalar: "señala", encoger_hombros: "se encoge de hombros", ganzua: "ganzúa",
+  chuleta: "lee la chuleta", oreja: "pega la oreja", secar_sudor: "se seca el sudor", mirar_portada: "mira la portada",
+  resbalar_atrapar: "se le escurre", esconderse: "se esconde del foco", periodico: "lee el periódico", solitario: "hace un solitario",
+  mirar_techo: "mira al techo", notas: "clava notas",
+};
+const GESTURE_NAMES = { pulgar: "pulgar arriba (acierto)", vinilo_roto: "se le rompe un disco", encoger: "se encoge (hay alternativa)", patada: "patada (tres fallos)", estatua: "se queda de estatua (aviso)", saludo: "saluda" };
+const EVENT_NAMES = { avion: "avión", pajaros: "pájaros", fugaz: "estrella fugaz", globo: "globo", destello: "destello en la torre", fuegos: "fuegos artificiales", helicoptero: "helicóptero", lluvia: "lluvia", policia: "policía", mosca: "mosca", polilla: "polilla", gato: "gato", ojos: "ojos del cuadro", raton: "ratón", corriente: "corriente de aire", campanada: "campanada" };
+
+/* ---------- Reloj propio: pausa, velocidad y paso a paso ---------- */
+let clock = 0, last = performance.now(), paused = false;
+$("pause").onclick = () => { paused = !paused; $("pause").textContent = paused ? "seguir" : "pausa"; $("pause").setAttribute("aria-pressed", String(paused)); };
+$("step").onclick = () => { paused = true; $("pause").textContent = "seguir"; clock += FRAME_MS; };
+
+/* ---------- Escenario: ambiente a lo ancho y la escena pegada a la derecha ---------- */
+const pano = $("pano"), panoCtx = pano.getContext("2d");
+const scene = document.createElement("canvas"); scene.width = 160; scene.height = 48;
+const sceneCtx = scene.getContext("2d");
+const ambient = LadronAmbiente.create({ random: Math.random });
+const MOVING = new Set(["andar", "puntillas", "correr", "correr_sin_gorro", "llevar_vinilo", "llevar_pila", "cojear"]);
+let W = 418, zoom = 3;
+
+function fit() {
+  const room = pano.parentElement.clientWidth - 24;
+  zoom = Math.max(1, Math.min(4, Math.floor(room / LadronAmbiente.MIN_W)));
+  if (zoom > 3 && room / 4 < 480) zoom = 3;
+  W = LadronAmbiente.layoutFor(Math.max(LadronAmbiente.MIN_W, Math.min(LadronAmbiente.MAX_W, Math.floor(room / zoom)))).W;
+  pano.width = W; pano.height = 48;
+  pano.style.width = W * zoom + "px"; pano.style.height = 48 * zoom + "px";
+}
+new ResizeObserver(fit).observe(pano.parentElement);
+
+/* ---------- Fecha y hora de la habitación ---------- */
+let dateBase = new Date(), dateClock = 0;
+function setDate(day, time) {
+  const now = new Date();
+  const d = day ? new Date(`${day}T${time}:00`) : now;
+  dateBase = d; dateClock = clock; showDate();
+}
+function roomDate() { return new Date(dateBase.getTime() + (clock - dateClock) * Number($("rate").value)); }
+function showDate() {
+  const d = dateBase;
+  $("date").value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  $("hour").value = d.getHours() * 60 + d.getMinutes();
+  $("hour-out").textContent = d.toTimeString().slice(0, 5);
+}
+function hhmm(minutes) { return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`; }
+$("hour").oninput = () => setDate($("date").value, hhmm(Number($("hour").value)));
+$("date").onchange = () => setDate($("date").value, hhmm(Number($("hour").value)));
+$("rate").onchange = () => setDate($("date").value, roomDate().toTimeString().slice(0, 5));
+for (const b of document.querySelectorAll("[data-time]")) {
+  b.onclick = () => {
+    if (b.dataset.time === "now") { setDate(null); return; }
+    const year = roomDate().getFullYear();
+    setDate(b.dataset.date ? `${year}-${b.dataset.date}` : $("date").value, b.dataset.time);
+  };
+}
+setDate(null);
+
+/* ---------- Modo simulación: el director con señales de mentira ---------- */
+const director = { real: null };
+function newDirector() {
+  director.real = LadronDirector.create({ random: Math.random, durations: LadronEscena.durations, transitionLeft: LadronEscena.transitionLeft });
+}
+newDirector();
+
+const IDLE = { jobState: "idle", retrying: false, kind: null, dialog: null, queueSize: 0, total: 0, phases: {}, lanes: { soulseek: "off", youtube: "off", soundcloud: "off", bandcamp: "off" }, speed: 0, queuePlace: null, downloadingSource: null, format: "flac", done: 0, failed: 0, sure: 0, warnings: 0, allFlac: false, doneSound: true, queueDialogAuto: false, alternativeTaken: false, alternative: false };
+const SEARCH = { soulseek: "searching", youtube: "searching", soundcloud: "searching", bandcamp: "searching" };
+const FOUND = { soulseek: "done", youtube: "done", soundcloud: "done", bandcamp: "done" };
+
+/* Cada simulación: pasos [segundo, cambios]; los cambios se acumulan. */
+const SIMS = [
+  { name: "Un álbum en FLAC", hint: "busca, abre, roba, etiqueta y se lo lleva", steps: [
+    [0, { jobState: "running", kind: "music", total: 8, format: "flac" }],
+    [3, { phases: { buscando: 8 }, lanes: SEARCH }],
+    [10, { phases: { encontrada: 6, buscando: 2 }, sure: 4 }],
+    [12, { phases: { bajando: 2, encontrada: 4, buscando: 2 }, lanes: FOUND, speed: 1.4e6, downloadingSource: "soulseek", sure: 6 }],
+    [24, { phases: { bajando: 3, lista: 3, encontrada: 2 }, done: 3, speed: 2.6e6 }],
+    [34, { phases: { bajando: 1, lista: 7 }, done: 7, speed: 0.9e6 }],
+    [40, { phases: { etiquetando: 1, lista: 7 }, speed: 0 }],
+    [45, { jobState: "finished", phases: { lista: 8 }, done: 8, allFlac: true }],
+    [60, { jobState: "idle" }],
+  ] },
+  { name: "Un vídeo largo", hint: "abre la caja, baja la bobina y la pasa por la moviola", steps: [
+    [0, { jobState: "running", kind: "video", total: 1, format: "video" }],
+    [3, { phases: { bajando: 1 }, speed: 3e6, downloadingSource: "youtube" }],
+    [20, { phases: { convirtiendo: 1 }, speed: 0 }],
+    [32, { jobState: "finished", phases: { lista: 1 }, done: 1 }],
+    [45, { jobState: "idle" }],
+  ] },
+  { name: "Un vídeo cortito", hint: "baja antes de abrir la caja: le cae del cielo", steps: [
+    [0, { jobState: "running", kind: "video", total: 1, format: "video" }],
+    [2, { phases: { bajando: 1 }, speed: 5e6 }],
+    [3, { phases: { convirtiendo: 1 }, speed: 0 }],
+    [10, { jobState: "finished", phases: { lista: 1 }, done: 1 }],
+    [22, { jobState: "idle" }],
+  ] },
+  { name: "Cola en Soulseek", hint: "le dan número y espera su turno", steps: [
+    [0, { jobState: "running", kind: "music", total: 4, format: "flac" }],
+    [3, { phases: { "en-cola": 4 }, queuePlace: 12 }],
+    [15, { queuePlace: 5 }],
+    [25, { queuePlace: 1 }],
+    [30, { phases: { bajando: 4 }, queuePlace: null, speed: 1e6, downloadingSource: "soulseek" }],
+    [42, { jobState: "finished", phases: { lista: 4 }, done: 4, allFlac: true }],
+    [55, { jobState: "idle" }],
+  ] },
+  { name: "Una búsqueda difícil", hint: "falla, se le rompe un disco y prueba otra fuente", steps: [
+    [0, { jobState: "running", kind: "music", total: 5, format: "mp3" }],
+    [3, { phases: { buscando: 5 }, lanes: SEARCH }],
+    [9, { warnings: 1 }],
+    [14, { phases: { bajando: 2, buscando: 3 }, speed: 0.15e6, downloadingSource: "youtube" }],
+    [20, { failed: 1, alternative: true }],
+    [26, { failed: 2, alternative: false }],
+    [27, { failed: 3 }],
+    [28, { failed: 4 }],
+    [34, { phases: { lista: 3, fallida: 2 }, done: 3, lanes: FOUND }],
+    [36, { jobState: "finished" }],
+    [50, { jobState: "idle" }],
+  ] },
+  { name: "Te pregunta algo", hint: "abre un diálogo y espera tu respuesta", steps: [
+    [0, { jobState: "running", kind: "music", total: 10, format: "flac" }],
+    [3, { dialog: "album" }],
+    [16, { dialog: null, phases: { buscando: 10 }, lanes: SEARCH }],
+    [26, { jobState: "cancelled" }],
+    [36, { jobState: "idle" }],
+  ] },
+  { name: "Algo sale mal", hint: "suena la alarma y se esconde", steps: [
+    [0, { jobState: "running", kind: "video", total: 1, format: "video" }],
+    [3, { phases: { bajando: 1 }, speed: 2e6 }],
+    [10, { jobState: "failed", phases: { fallida: 1 } }],
+    [26, { jobState: "idle" }],
+  ] },
+  { name: "Una cola de enlaces", hint: "clava notas en el clavo y encadena", steps: [
+    [0, { jobState: "running", kind: "video", total: 1, format: "video", queueSize: 3 }],
+    [4, { phases: { bajando: 1 }, speed: 2e6 }],
+    [14, { phases: { convirtiendo: 1 }, speed: 0 }],
+    [22, { jobState: "finished", phases: { lista: 1 }, done: 1, queueSize: 2 }],
+    [23, { jobState: "running", phases: {}, done: 0 }],
+    [27, { phases: { bajando: 1 }, speed: 2e6 }],
+    [36, { jobState: "finished", phases: { lista: 1 }, done: 1, queueSize: 0 }],
+    [48, { jobState: "idle" }],
+  ] },
+];
+
+let sim = null; // { index, start }
+function simSignals() {
+  const signals = { ...IDLE, now: clock };
+  if (!sim) return signals;
+  const t = (clock - sim.start) / 1000;
+  for (const [at, change] of SIMS[sim.index].steps) if (t >= at) Object.assign(signals, change);
+  if (t > SIMS[sim.index].steps.at(-1)[0] + 1) stopSim();
+  return signals;
+}
+function stopSim() { sim = null; paintSimButtons(); }
+function paintSimButtons() {
+  for (const b of $("sims").children) b.setAttribute("aria-pressed", String(sim !== null && Number(b.dataset.index) === sim.index));
+}
+SIMS.forEach((s, index) => {
+  const b = document.createElement("button");
+  b.className = "btn"; b.dataset.index = index;
+  b.innerHTML = `${s.name}<small>${s.hint}</small>`;
+  b.onclick = () => { newDirector(); director.real.update({ ...IDLE, now: clock }); sim = { index, start: clock }; paintSimButtons(); };
+  $("sims").append(b);
+});
+
+/* ---------- Modo a mano ---------- */
+const keys = Object.keys(LadronEscena.durations);
+const byScene = {};
+for (const k of keys) {
+  if (k.startsWith("gesture:")) continue;
+  const [s, v] = k.split(":");
+  (byScene[s] = byScene[s] || []).push(v);
+}
+for (const s of Object.keys(byScene)) $("scene").add(new Option(SCENE_NAMES[s] || s, s));
+function fillVariations() {
+  $("variation").innerHTML = "";
+  for (const v of byScene[$("scene").value]) $("variation").add(new Option(VARIATION_NAMES[v] || v, v));
+}
+$("scene").value = "bajando"; fillVariations();
+let hand = { since: 0, gesture: null, gestureSince: 0 };
+function restartHand() { hand.since = clock; }
+$("scene").onchange = () => { fillVariations(); restartHand(); };
+$("variation").onchange = restartHand;
+for (const id of ["format", "speedBand", "stack", "drop"]) $(id).addEventListener("change", restartHand);
+for (const g of keys.filter((k) => k.startsWith("gesture:")).map((k) => k.slice(8))) {
+  const b = document.createElement("button");
+  b.className = "btn btn--small"; b.textContent = GESTURE_NAMES[g] || g;
+  b.onclick = () => { hand.gesture = g; hand.gestureSince = clock; };
+  $("gestures").append(b);
+}
+function handFrame() {
+  if (hand.gesture && clock - hand.gestureSince > LadronEscena.durations["gesture:" + hand.gesture]) hand.gesture = null;
+  const place = $("place").value === "" ? null : Number($("place").value);
+  const lane = ["buscando", "leyendo"].includes($("scene").value) ? "searching" : "off";
+  const format = $("format").value;
+  return {
+    scene: $("scene").value, variation: $("variation").value, gesture: hand.gesture, since: hand.since,
+    params: {
+      format, kind: format === "video" ? "video" : "music", speedBand: $("speedBand").value,
+      stack: Number($("stack").value), sack: Number($("sack").value), notes: Number($("notes").value),
+      place, flac: $("flac").checked, cheer: $("cheer").checked, drop: $("drop").checked, alternativeTaken: false,
+      lanes: { soulseek: lane, youtube: lane, soundcloud: "off", bandcamp: lane }, source: "soulseek", total: 12,
+    },
+  };
+}
+
+/* ---------- Pestañas ---------- */
+let tab = "sim";
+for (const t of document.querySelectorAll(".tab")) {
+  t.onclick = () => {
+    tab = t.dataset.tab;
+    for (const o of document.querySelectorAll(".tab")) o.setAttribute("aria-selected", String(o === t));
+    for (const p of document.querySelectorAll("section.panel")) p.hidden = p.id !== "tab-" + tab;
+    if (tab === "hand") { stopSim(); restartHand(); }
+    if (tab === "art" && !$("gallery").childElementCount) buildGallery();
+  };
+}
+
+/* ---------- Sucesos del ambiente ---------- */
+let refusal = "";
+for (const name of LadronAmbiente.EVENTS) {
+  const b = document.createElement("button");
+  b.className = "btn btn--small"; b.textContent = EVENT_NAMES[name] || name;
+  b.onclick = () => { refusal = ambient.trigger(name, roomInput()) ? "" : `${EVENT_NAMES[name] || name}: no cabe en una habitación tan estrecha`; };
+  $("events").append(b);
+}
+
+/* ---------- Pintado ---------- */
+let frame = null, lastSignals = IDLE;
+function roomInput() {
+  const pose = LadronEscena.pose ? LadronEscena.pose() : null;
+  const working = tab === "sim" ? lastSignals.jobState === "running" : $("working").checked;
+  return { now: clock, date: roomDate(), W, working, thiefMoving: Boolean(pose && MOVING.has(pose.sprite)) };
+}
+function paint() {
+  if (tab === "hand") {
+    frame = handFrame();
+  } else {
+    lastSignals = simSignals();
+    frame = director.real.update(lastSignals);
+  }
+  const date = roomDate();
+  LadronEscena.draw(sceneCtx, frame, clock, { hour: date.getHours() });
+  const input = roomInput();
+  ambient.update(input);
+  panoCtx.imageSmoothingEnabled = false;
+  panoCtx.clearRect(0, 0, W, 48);
+  ambient.draw(panoCtx, input);
+  const crop = LadronDecorado.layout.sceneCropX;
+  const k = scene.width / 160;
+  panoCtx.drawImage(scene, crop * k, 0, (160 - crop) * k, 48 * k, W - 160 + crop, 0, 160 - crop, 48);
+  caption(date);
+}
+function caption(date) {
+  const active = ambient.active().map((ev) => EVENT_NAMES[ev.name] || ev.name);
+  const parts = [
+    `<span>ahora: <b>${SCENE_NAMES[frame.scene] || frame.scene}${frame.variation !== "base" ? " · " + (VARIATION_NAMES[frame.variation] || frame.variation) : ""}</b></span>`,
+    frame.gesture ? `<span>gesto: <b>${GESTURE_NAMES[frame.gesture] || frame.gesture}</b></span>` : "",
+    sim ? `<span>simulación: <b>${SIMS[sim.index].name}</b> · ${Math.floor((clock - sim.start) / 1000)} s</span>` : "",
+    `<span>${date.toLocaleDateString("es-ES")} ${date.toTimeString().slice(0, 5)} · luna ${LadronAmbiente.moonFrame(date) + 1}/8${LadronAmbiente.festiveNight(date) ? " · noche de fuegos" : ""}</span>`,
+    active.length ? `<span>en la habitación: <b>${active.join(", ")}</b></span>` : "",
+    refusal ? `<span>${refusal}</span>` : "",
+    paused ? "<span><b>pausa</b></span>" : "",
+  ];
+  const html = parts.filter(Boolean).join("");
+  if ($("caption").innerHTML !== html) $("caption").innerHTML = html;
+}
+
+pano.onclick = (e) => {
+  const r = pano.getBoundingClientRect();
+  const x = ((e.clientX - r.left) / r.width) * W - (W - 160);
+  const y = ((e.clientY - r.top) / r.height) * 48;
+  if (!LadronEscena.hitThief(x, y)) return;
+  if (tab === "hand") { hand.gesture = "saludo"; hand.gestureSince = clock; }
+  else director.real.click(clock);
+};
+
+let lastFrameAt = -Infinity;
+function tick(now) {
+  if (!paused) clock += (now - last) * Number($("speed").value);
+  last = now;
+  /* Como el programa: un fotograma cada 125 ms de reloj propio. */
+  if (clock - lastFrameAt >= FRAME_MS || clock < lastFrameAt) { lastFrameAt = clock; paint(); }
+  requestAnimationFrame(tick);
+}
+fit();
+requestAnimationFrame(tick);
+
+/* ---------- Galería: todos los sprites, animados por acción ---------- */
+const PALETTE = Object.assign({}, LadronPersonaje.palette, LadronAtrezo.palette || {}, LadronDecorado.palette || {});
+function actions(sprites) {
+  const groups = new Map();
+  for (const name of Object.keys(sprites)) {
+    const m = name.match(/^(.*)\.(\d+)$/);
+    const key = m ? m[1] : name;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(name);
+  }
+  return groups;
+}
+const animated = [];
+function tileFor(title, names, sprites) {
+  const frames = names.map((n) => sprites[n]).filter((s) => s && s.rows);
+  if (!frames.length) return null;
+  const w = Math.max(...frames.map((s) => s.w)), h = Math.max(...frames.map((s) => s.h));
+  const scale = Math.max(1, Math.min(4, Math.floor(112 / Math.max(w, h))));
+  const tile = document.createElement("div"); tile.className = "tile";
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  c.style.width = w * scale + "px"; c.style.height = h * scale + "px";
+  const label = document.createElement("div");
+  label.innerHTML = `<b>${title}</b>${frames.length > 1 ? ` · ${frames.length} fot.` : ""}`;
+  tile.append(c, label);
+  const ctx = c.getContext("2d");
+  const draw = (i) => {
+    const s = frames[i % frames.length];
+    ctx.clearRect(0, 0, w, h);
+    s.rows.forEach((row, y) => {
+      for (let x = 0; x < row.length; x += 1) {
+        const color = PALETTE[row[x]];
+        if (!color) continue;
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    });
+  };
+  draw(0);
+  if (frames.length > 1) animated.push(draw);
+  return tile;
+}
+function buildGallery() {
+  const groups = [["El ladrón", LadronPersonaje.sprites], ["La caja fuerte y el atrezo", LadronAtrezo.sprites], ["La habitación", LadronDecorado.sprites]];
+  let total = 0;
+  for (const [title, sprites] of groups) {
+    const h = document.createElement("h3");
+    const grid = document.createElement("div"); grid.className = "tiles";
+    const acts = actions(sprites);
+    for (const [name, names] of acts) {
+      const tile = tileFor(name.replace(/_/g, " "), names, sprites);
+      if (tile) grid.append(tile);
+    }
+    total += Object.keys(sprites).length;
+    h.textContent = `${title} · ${acts.size} dibujos`;
+    $("gallery").append(h, grid);
+  }
+  $("gallery").insertAdjacentHTML("afterbegin", `<p class="note">${total} fotogramas en total.</p>`);
+  let i = 0;
+  setInterval(() => { if (!paused) { i += 1; for (const draw of animated) draw(i); } }, FRAME_MS * 2);
+}
+</script>
+</body>
+</html>
