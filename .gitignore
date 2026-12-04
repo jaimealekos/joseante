@@ -1,0 +1,24 @@
+__pycache__/
+*.pyc
+Thumbs.db
+.venv/
+venv/
+build/
+dist/
+*.spec
+*.log
+/descargas/
+*.exe
+!vendor/*.exe
+
+# Config generada al arrancar (config.json = formato antiguo, se migra solo)
+config.ini
+config.json
+# Cookies extraídas en runtime
+cookies.txt
+# Herramientas descargadas al arrancar y sus copias de seguridad
+herramientas.json
+*.old
+
+# Carpeta de despliegue de esta máquina (deploy.ps1)
+destino.local

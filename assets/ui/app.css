@@ -1,0 +1,2165 @@
+/*
+ * joseante · hoja de estilo de la interfaz (HTML/CSS/JS en WebView2).
+ *
+ * Todo vive en una retícula de caracteres: una celda mide 1ch x 1lh, es decir
+ * 8 x 24 px con Iosevka a 16/24. Esas tres cifras son múltiplos de 4: la celda
+ * es entera a 125, 150, 175 y 200 % de escala de Windows y el texto no se
+ * emborrona. Cada ancho y cada alto se expresa en ch y lh; los únicos píxeles
+ * permitidos son grosores de línea y las holguras de tamaño de acierto.
+ *
+ * Las líneas de los paneles van por el centro de una celda, justo donde caería
+ * un carácter de caja: CSS las dibuja nítidas a cualquier escala.
+ *
+ * Reglas de color:
+ *   oro          = lo tuyo: acción principal, panel activo, teclas
+ *   verde fósforo = lo que el programa hace ahora mismo
+ *   verde pálido = selección (pestaña activa) y foco de teclado: vídeo inverso
+ *   lima, trigo, coral, lila, acero = estados, solo en la columna de estado,
+ *   en barras y en la bitácora
+ */
+
+@font-face {
+  font-family: "Iosevka";
+  src: url("fonts/iosevka-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Iosevka";
+  src: url("fonts/iosevka-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-display: block;
+}
+
+/* ---------- Tokens ---------- */
+
+:root {
+  --ink-0: #060A07; /* sombra dura */
+  --ink-1: #0B110D; /* fondo */
+  --ink-2: #121A14; /* campos */
+  --ink-3: #1A251D; /* puntero encima, fila seleccionada */
+  --line: #2A3A2E; /* línea de panel en reposo */
+  --line-2: #455A4A; /* botón pulsado, barra terminada, control desactivado */
+  --track: #26352A; /* segmentos vacíos de las barras */
+  --edge: #648069; /* filete de los campos y pulgar de desplazamiento: 3:1 sobre fondo y campo */
+
+  --fg-0: #F4F8EA; /* cifras y títulos activos */
+  --fg-1: #DDE8D4; /* texto principal */
+  --fg-2: #A9BDA8; /* texto secundario */
+  --fg-3: #82998A; /* rótulos, pendiente, desactivado */
+
+  --accent: #E8BE56; /* acción principal, panel activo, teclas */
+  --accent-2: #F4D588; /* acción principal con el puntero encima */
+  --accent-3: #CFA53E; /* acción principal pulsada */
+
+  --act: #62E08F; /* actividad: bajando, buscando */
+  --act-0: #2A8F58; /* inicio del degradado de las barras */
+  --act-1: #B0F2C4; /* fin del degradado de las barras */
+
+  --ok: #A8DE7C; /* lista, conectado */
+  --info: #8CC8D8; /* encontrada, información */
+  --warn: #F2D06B; /* dudosa, aviso */
+  --err: #F4816F; /* fallida, error */
+  --queue: #C4B0F0; /* en cola de otro usuario */
+
+  --font: "Iosevka", "Cascadia Mono", "Consolas", monospace;
+
+  --label: 12ch; /* columna de rótulos: el mismo eje en toda la ventana */
+  --gap-row: 8px; /* entre filas de formulario: múltiplo de 4, entero a cualquier escala */
+}
+
+/* ---------- Base ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  background: var(--ink-1);
+  color: var(--fg-1);
+  font: 400 16px/24px var(--font);
+  font-feature-settings: "calt" 0, "NWID" 1; /* sin ligaduras; flechas y símbolos de una celda */
+  font-synthesis: none;
+  text-size-adjust: none;
+}
+
+body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+dt {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  font-feature-settings: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+p {
+  text-wrap: pretty; /* sin palabras viudas al plegar */
+}
+
+[hidden] {
+  display: none !important;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--ink-1);
+}
+
+/* ---------- Ventana ---------- */
+
+/* Siempre en una celda entera: centrar sin redondear deja medio píxel y emborrona */
+.app {
+  inline-size: min(round(down, 100vw, 1ch), 200ch);
+  margin-inline-start: max(0px, round(down, calc((100vw - 200ch) / 2), 1ch));
+  block-size: round(down, 100vh, 1lh);
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  min-inline-size: 0;
+  padding-inline: 1ch;
+}
+
+/* Cabecera: franja panorámica del ladrón de W x 48 píxeles lógicos a escala 3
+ * (ladron-ambiente.js), a todo el ancho; app.js fija --pano-w (W lógico, de 336
+ * a 640). Logo y estado van encima, a la izquierda, en las columnas 0-119 de la
+ * franja (360 px, hasta la jamba): 2ch de margen, logo en las líneas 1-2 y un
+ * dato por línea en la 3-6; lo que no quepa acaba en puntos suspensivos. */
+.head {
+  --text-px: 360px; /* layout.text.x1 + 1 = 120 lógicos */
+  position: relative;
+  padding: 0.5lh 0.5ch;
+  /* El ancho lo da la ventana, no la franja: si no, la franja ensancharía la cabecera al crecer. */
+  contain: inline-size;
+}
+
+.head h1,
+.head .stat {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 2.5ch;
+}
+
+.head h1 {
+  inset-block-start: 0.5lh;
+}
+
+.head .stat {
+  inset-block-start: 2.5lh;
+  inline-size: calc(var(--text-px) - 4ch);
+  padding-block-start: 0;
+}
+
+.thief {
+  display: block;
+  inline-size: calc(var(--pano-w, 336) * 3px);
+  block-size: 144px;
+  outline: 1px solid var(--line);
+  image-rendering: pixelated;
+}
+
+.logo {
+  display: block;
+  inline-size: 24ch;
+  block-size: 2lh;
+  padding-block: 4px;
+}
+
+/* Un dato por línea, columnas fijas: ningún texto mueve a otro */
+.stat {
+  display: grid;
+  grid-template-rows: repeat(4, 1lh);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stat__item {
+  display: grid;
+  grid-template-columns: 8ch minmax(0, 1fr);
+}
+
+.stat dt {
+  color: var(--fg-3);
+}
+
+.stat dd {
+  color: var(--fg-1);
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Solo si no cabe: difumina las cinco últimas celdas y deja entero el `…` */
+.stat dd.is-clipped {
+  mask-image: linear-gradient(to right, #000 calc(100% - 5ch), rgb(0 0 0 / 0.25) calc(100% - 1ch), #000 calc(100% - 1ch));
+}
+
+/* ---------- Panel ---------- */
+
+.panel {
+  position: relative;
+  min-inline-size: 0;
+  padding: 1.5lh 3ch;
+  background: var(--ink-1);
+}
+
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0.5lh 0.5ch;
+  border: 1px solid var(--line);
+  pointer-events: none;
+}
+
+.panel:focus-within::before {
+  border-color: var(--accent);
+}
+
+.panel__bar {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 2ch;
+  block-size: 1lh;
+  display: flex;
+  justify-content: space-between;
+  gap: 1ch;
+  pointer-events: none;
+}
+
+.panel__bar > * {
+  pointer-events: auto;
+  background: var(--ink-1);
+  white-space: nowrap;
+}
+
+.panel__title {
+  padding-inline: 1ch;
+  color: var(--fg-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-inline-size: 0;
+}
+
+.panel__title b {
+  font-weight: 600;
+  color: var(--fg-1);
+}
+
+.panel:focus-within > .panel__bar .panel__title {
+  color: var(--fg-1);
+}
+
+.panel:focus-within > .panel__bar .panel__title b {
+  color: var(--fg-0);
+}
+
+.num {
+  color: var(--fg-3);
+}
+
+/* Botón sin acción posible («Sin muestra»): texto apagado, sin corchetes */
+.btn.btn--mute,
+.btn.btn--mute:disabled {
+  color: var(--fg-3);
+}
+.btn.btn--mute::before,
+.btn.btn--mute::after {
+  content: none;
+}
+
+.panel__side {
+  display: flex;
+  gap: 1ch;
+  padding-inline: 1ch;
+  flex: none;
+}
+
+/* Panel que crece y desplaza por dentro: la barra queda sobre la línea derecha */
+.panel--fill {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: hidden auto;
+  margin-inline-end: -1.5ch;
+  padding-inline-end: 1.5ch;
+}
+
+.scroll::-webkit-scrollbar {
+  inline-size: 1ch;
+}
+
+.scroll::-webkit-scrollbar-thumb {
+  background: var(--edge);
+  border-inline: 3px solid var(--ink-1);
+}
+
+.scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--fg-3);
+  border-inline-width: 2px;
+}
+
+.scroll:focus-visible {
+  outline: none;
+}
+
+/* ---------- Pestañas (sobre la línea del panel) ---------- */
+
+.tabs {
+  display: flex;
+  gap: 1ch;
+  background: none !important;
+}
+
+.tab {
+  block-size: 1lh;
+  padding: 0 1ch;
+  border: 0;
+  background: var(--ink-1);
+  color: var(--fg-3);
+  cursor: pointer;
+}
+
+/* Acierto de 44 px sin ocupar más de una fila; los campos de abajo quedan por encima */
+.tab,
+.barbtn {
+  position: relative;
+}
+
+.tab::after,
+.barbtn::after {
+  content: "";
+  position: absolute;
+  inset: -12px 0;
+}
+
+.tab:hover {
+  color: var(--fg-1);
+  background: var(--ink-3);
+}
+
+.tab[aria-selected="true"] {
+  background: var(--fg-1);
+  color: var(--ink-1);
+  font-weight: 600;
+}
+
+.tab[aria-selected="true"] .num {
+  color: var(--ink-1);
+}
+
+.tab:focus-visible {
+  outline: none;
+  background: var(--accent);
+  color: var(--ink-1);
+}
+
+.tab:focus-visible .num {
+  color: var(--ink-1);
+}
+
+/* ---------- Filas de formulario ---------- */
+
+.row {
+  display: grid;
+  grid-template-columns: var(--label) minmax(0, 1fr);
+  min-block-size: 1lh;
+}
+
+.row + .row {
+  margin-block-start: var(--gap-row);
+}
+
+.row--gap {
+  margin-block-start: 1lh;
+}
+
+.label {
+  color: var(--fg-3);
+  white-space: nowrap;
+}
+
+.line {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 1ch;
+  min-inline-size: 0;
+}
+
+.line--wide {
+  gap: 2ch;
+}
+
+.grow {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.note {
+  color: var(--fg-3);
+}
+
+/* Línea de detección: una fila, con los radios del alcance a continuación */
+.detect {
+  display: flex;
+  align-items: flex-start;
+  gap: 2ch;
+  min-inline-size: 0;
+}
+
+.detect__text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.detect__radios {
+  display: flex;
+  gap: 2ch;
+  min-inline-size: 0;
+}
+
+.detect__radios:empty {
+  display: none;
+}
+
+.detect__seen {
+  flex: none;
+  white-space: nowrap;
+  color: var(--warn);
+}
+
+/* Aviso en la pestaña: lo que llegue de YouTube o X se guardará solo como MP3. */
+
+/* Sobre el fondo claro de la pestaña elegida, el ámbar no se lee. */
+
+.note--warn {
+  color: var(--warn);
+}
+
+.note--err {
+  color: var(--err);
+}
+
+.note--ok {
+  color: var(--ok);
+}
+
+.ellipsis {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Campo de texto y desplegable ---------- */
+
+.input {
+  position: relative;
+  z-index: 1; /* por encima de la holgura transparente de los botones vecinos */
+  display: block;
+  inline-size: 100%;
+  block-size: 1lh;
+  padding: 0 1ch;
+  border: 0;
+  border-radius: 0;
+  background: var(--ink-2);
+  box-shadow: inset 0 -1px 0 var(--edge);
+  color: var(--fg-1);
+  caret-color: var(--accent);
+  outline: 1px solid transparent;
+  outline-offset: 0;
+}
+
+.input::placeholder {
+  color: var(--fg-3);
+  opacity: 1;
+}
+
+.input:hover:not(:disabled) {
+  background: var(--ink-3);
+}
+
+.input:focus-visible {
+  background: var(--ink-3);
+  outline-color: var(--accent);
+}
+
+.input:disabled {
+  color: var(--fg-3);
+  background: none;
+  box-shadow: none;
+}
+
+.input[aria-invalid="true"] {
+  outline-color: var(--err);
+}
+
+.input[readonly] {
+  color: var(--fg-2);
+}
+
+.select {
+  position: relative;
+  z-index: 1;
+  appearance: base-select;
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: 0;
+  block-size: 1lh;
+  padding: 0 1ch;
+  border: 0;
+  border-radius: 0;
+  background: var(--ink-2);
+  box-shadow: inset 0 -1px 0 var(--edge);
+  color: var(--fg-1);
+  outline: 1px solid transparent;
+  cursor: pointer;
+}
+
+.select::picker-icon {
+  content: "▾";
+  color: var(--fg-3);
+  transition: none;
+}
+
+.select:hover:not(:disabled) {
+  background: var(--ink-3);
+}
+
+.select:focus-visible {
+  background: var(--ink-3);
+  outline-color: var(--accent);
+}
+
+.select:disabled {
+  color: var(--fg-3);
+  background: none;
+  box-shadow: none;
+  cursor: default;
+}
+
+.select:open::picker-icon {
+  color: var(--accent);
+}
+
+.select::picker(select) {
+  appearance: base-select;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--accent);
+  border-radius: 0;
+  background: var(--ink-1);
+  color: var(--fg-1);
+  box-shadow: 1ch 0.5lh 0 var(--ink-0);
+}
+
+.select option {
+  display: flex;
+  block-size: 1lh;
+  min-block-size: 0;
+  padding: 0 1ch;
+  background: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.select option::checkmark {
+  display: none;
+}
+
+.select option:hover,
+.select option:focus-visible {
+  outline: none;
+  background: var(--accent);
+  color: var(--ink-1);
+}
+
+.select option:checked:not(:hover, :focus-visible) {
+  color: var(--accent);
+}
+
+/* ---------- Botón ---------- */
+
+/*
+ * El botón ocupa una fila, pero su caja mide 48 px de alto (12 + 24 + 12): el
+ * color se recorta al contenido y los márgenes negativos devuelven el hueco a
+ * la retícula. La indicación de foco es vídeo inverso, como en un terminal.
+ */
+.btn {
+  display: inline-block;
+  flex: none;
+  position: relative;
+  min-inline-size: 6ch;
+  padding: 12px 0;
+  margin-block: -12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  background-clip: content-box;
+  color: var(--fg-1);
+  white-space: nowrap;
+  cursor: pointer;
+  text-align: center;
+}
+
+.btn::before {
+  content: "[ ";
+  color: var(--fg-3);
+}
+
+.btn::after {
+  content: " ]";
+  color: var(--fg-3);
+}
+
+.btn:hover:not(:disabled) {
+  background-color: var(--ink-3);
+}
+
+.btn:hover:not(:disabled)::before,
+.btn:hover:not(:disabled)::after {
+  color: var(--accent);
+}
+
+.btn:active:not(:disabled) {
+  background-color: var(--line-2);
+}
+
+/* Sobre línea fuerte el oro se queda en 4,24:1: al pulsar, todo en texto principal */
+.btn:active:not(:disabled) .key,
+.btn:active:not(:disabled)::before,
+.btn:active:not(:disabled)::after {
+  color: var(--fg-1);
+}
+
+.btn:focus-visible {
+  outline: none;
+  background-color: var(--fg-0);
+  color: var(--ink-1);
+}
+
+.btn:focus-visible::before,
+.btn:focus-visible::after,
+.btn:focus-visible .key {
+  color: var(--ink-1);
+}
+
+.btn:disabled {
+  color: var(--fg-3);
+  cursor: default;
+}
+
+.btn:disabled .key {
+  color: inherit;
+}
+
+.btn[aria-busy="true"] {
+  color: var(--fg-2);
+  cursor: progress;
+}
+
+.key {
+  color: var(--accent);
+}
+
+.btn--primary {
+  min-inline-size: 18ch;
+  background-color: var(--accent);
+  color: var(--ink-1);
+  font-weight: 600;
+}
+
+.btn--primary .key {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.btn--primary::before,
+.btn--primary::after {
+  content: "  ";
+  white-space: pre;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background-color: var(--accent-2);
+}
+
+.btn--primary:active:not(:disabled) {
+  background-color: var(--accent-3);
+}
+
+.btn--primary:focus-visible {
+  background-color: var(--fg-0);
+}
+
+.btn--primary:disabled {
+  background-color: var(--track);
+  color: var(--fg-3);
+}
+
+/* Botón de paso (▲ ▼): en una lista densa, no puede crecer más que su fila */
+.step {
+  position: relative;
+  z-index: 1;
+  inline-size: 3ch;
+  block-size: 1lh;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+
+.step:hover:not(:disabled) {
+  background: var(--ink-3);
+  color: var(--accent);
+}
+
+.step:focus-visible {
+  outline: none;
+  background: var(--fg-0);
+  color: var(--ink-1);
+}
+
+.step:disabled {
+  color: var(--line-2);
+  cursor: default;
+}
+
+/* Botón de texto sobre la línea de un panel */
+.barbtn {
+  block-size: 1lh;
+  padding: 0 1ch;
+  border: 0;
+  background: var(--ink-1);
+  color: var(--fg-2);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.barbtn:hover {
+  background: var(--ink-3);
+  color: var(--fg-0);
+}
+
+.barbtn:focus-visible {
+  outline: none;
+  background: var(--fg-0);
+  color: var(--ink-1);
+}
+
+.barbtn:focus-visible .key {
+  color: var(--ink-1);
+}
+
+/* ---------- Casilla y opción ---------- */
+
+.check {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  gap: 1ch;
+  block-size: 1lh;
+  padding-inline-end: 1ch;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.check input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  cursor: inherit;
+  outline: none;
+}
+
+.check__box {
+  color: var(--fg-3);
+  pointer-events: none;
+}
+
+.check__box::before {
+  content: "[ ]";
+}
+
+.check--radio .check__box::before {
+  content: "( )";
+}
+
+.check:has(input:checked) .check__box {
+  color: var(--accent);
+}
+
+.check:has(input:checked) .check__box::before {
+  content: "[x]";
+}
+
+.check--radio:has(input:checked) .check__box::before {
+  content: "(•)";
+}
+
+.check:hover:not(:has(input:disabled)) {
+  background: var(--ink-3);
+}
+
+.check:hover:not(:has(input:disabled)) .check__box {
+  color: var(--accent);
+}
+
+.check:has(input:focus-visible) {
+  background: var(--fg-0);
+  color: var(--ink-1);
+}
+
+.check:has(input:focus-visible) .check__box {
+  color: var(--ink-1);
+}
+
+.check:has(input:disabled) {
+  color: var(--fg-3);
+  cursor: default;
+}
+
+.check:has(input:disabled) .check__box {
+  color: var(--line-2);
+}
+
+/* La única fuente marcada: bloqueada, pero su nombre se sigue leyendo */
+.check--locked:has(input:disabled) {
+  color: var(--fg-1);
+}
+
+.check--locked:has(input:disabled) .check__box {
+  color: var(--fg-3);
+}
+
+/* ---------- Pestaña YouTube ---------- */
+
+
+
+.indent {
+  padding-inline-start: 4ch;
+  display: flex;
+  gap: 1ch;
+}
+
+/* ---------- Pestaña Spotify ---------- */
+
+.spotify {
+  display: grid;
+  grid-template-columns: var(--label) 46ch minmax(0, 1fr);
+  margin-block-start: 1lh;
+}
+
+.sources {
+  display: grid;
+  grid-auto-rows: 1lh;
+  row-gap: var(--gap-row);
+  margin-block-start: var(--gap-row);
+}
+
+.source {
+  display: grid;
+  grid-template-columns: 2ch 20ch 3ch 3ch;
+  align-items: start;
+}
+
+.source__pos {
+  color: var(--fg-2);
+}
+
+.source--off .source__pos {
+  color: var(--fg-3);
+}
+
+.account {
+  display: grid;
+  grid-template-columns: var(--label) minmax(0, 36ch) minmax(0, 1fr);
+  grid-auto-rows: 1lh;
+  row-gap: var(--gap-row);
+  align-content: start;
+}
+
+.account > .label:not(.account__wide) {
+  grid-column: 1;
+}
+
+.account > .input,
+.account > .select {
+  grid-column: 2;
+}
+
+.account__wide {
+  grid-column: 1 / -1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account__test {
+  display: flex;
+  align-items: flex-start;
+  gap: 2ch;
+  grid-column: 2 / -1;
+  min-inline-size: 0;
+}
+
+/* ---------- Destino y cola ---------- */
+
+.dock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46ch;
+}
+
+/* Cola vacía: no ocupa sitio; la cabecera sigue diciendo «vacía» */
+.dock.no-queue {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.queue {
+  display: grid;
+  grid-auto-rows: 1lh;
+  block-size: 2lh;
+  overflow: hidden auto;
+  margin-inline-end: -1.5ch;
+  padding-inline-end: 1.5ch;
+}
+
+.queue__item {
+  display: grid;
+  grid-template-columns: 2ch 9ch minmax(0, 1fr);
+  white-space: nowrap;
+}
+
+
+.queue__pos {
+  color: var(--fg-3);
+}
+
+.queue__svc {
+  color: var(--fg-2);
+}
+
+.queue__url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg-1);
+}
+
+.queue::-webkit-scrollbar {
+  inline-size: 1ch;
+}
+
+.queue::-webkit-scrollbar-thumb {
+  background: var(--edge);
+  border-inline: 3px solid var(--ink-1);
+}
+
+/* ---------- Zona de trabajo ---------- */
+
+.work {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.work > .panel {
+  flex: none;
+}
+
+.work > .panel--transfers {
+  flex: 0 1 auto;
+  min-block-size: 11lh;
+}
+
+.work > .panel--log {
+  flex: 1 1 6lh;
+  min-block-size: 6lh;
+}
+
+/*
+ * Separador de la bitácora: ocupa la junta sin sumar alto (8 px con -4 de margen
+ * arriba y abajo). La línea va centrada; el asidero `═══` solo aparece con el
+ * puntero encima, con foco o arrastrando.
+ */
+#split {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  block-size: 8px;
+  margin-block: -4px;
+  cursor: row-resize;
+  touch-action: none;
+  background: linear-gradient(var(--line), var(--line)) center / calc(100% - 1ch) 1px no-repeat;
+}
+
+#split:hover,
+#split:focus-visible,
+#split.is-dragging {
+  background-image: linear-gradient(var(--accent), var(--accent));
+}
+
+#split::after {
+  content: "═══";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  block-size: 1lh;
+  line-height: 1lh;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--accent);
+  background: var(--ink-1);
+  opacity: 0;
+  pointer-events: none;
+}
+
+#split:hover::after,
+#split:focus-visible::after,
+#split.is-dragging::after {
+  opacity: 1;
+}
+
+#split:focus-visible {
+  outline: none;
+  background: var(--accent);
+  color: var(--ink-1);
+}
+
+#split:focus-visible::after {
+  color: var(--ink-1);
+  background: var(--accent);
+}
+
+body.is-splitting {
+  cursor: row-resize;
+  user-select: none;
+}
+
+/* ---------- Barra por celdas ---------- */
+
+.meter {
+  --n: 10;
+  --v: 0;
+  --c0: var(--act-0);
+  --c1: var(--act-1);
+  position: relative;
+  display: inline-block;
+  vertical-align: top;
+  flex: none;
+  inline-size: calc(var(--n) * 1ch);
+  block-size: 1lh;
+  background: linear-gradient(var(--track), var(--track)) no-repeat 0 50% / 100% 8px;
+  mask: repeating-linear-gradient(90deg, #000 0 calc(1ch - 2px), #0000 0 1ch);
+}
+
+.meter::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--c0), var(--c1)) no-repeat 0 50% / 100% 8px;
+  clip-path: inset(0 calc(100% - var(--v) * 100%) 0 0);
+}
+
+.meter--ok {
+  --c0: #7DAA58;
+  --c1: var(--ok);
+}
+
+.meter--done {
+  --c0: var(--line-2);
+  --c1: var(--line-2);
+}
+
+.meter--queue {
+  --c0: #8473C4;
+  --c1: var(--queue);
+}
+
+/* Una celda por pista, del color de su estado */
+.map {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  vertical-align: top;
+  block-size: 1lh;
+}
+
+.map i {
+  inline-size: 1ch;
+  block-size: 1lh;
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 50% / calc(1ch - 2px) 8px;
+}
+
+/* ---------- Colores de estado ---------- */
+
+.st-pending {
+  color: var(--fg-3);
+}
+
+.st-searching,
+.st-connecting,
+.st-downloading,
+.st-tagging {
+  color: var(--act);
+}
+
+.st-found {
+  color: var(--info);
+}
+
+.st-queued {
+  color: var(--queue);
+}
+
+.st-done {
+  color: var(--ok);
+}
+
+.st-doubtful,
+.st-missing {
+  color: var(--warn);
+}
+
+.st-failed {
+  color: var(--err);
+}
+
+.st-skipped {
+  color: var(--fg-3);
+}
+
+/* ---------- Resumen de trabajo ---------- */
+
+.summary {
+  display: grid;
+  grid-template-columns: var(--label) minmax(0, 1fr);
+  grid-auto-rows: minmax(1lh, auto);
+}
+
+.summary dt {
+  color: var(--fg-3);
+}
+
+.summary dd {
+  display: flex;
+  gap: 2ch;
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.figure {
+  color: var(--fg-0);
+  font-weight: 600;
+}
+
+.dim {
+  color: var(--fg-3);
+}
+
+.spark {
+  color: var(--act);
+  letter-spacing: 0;
+}
+
+/* Resumen de música: «pistas» y «avance» comparten columnas de ancho fijo
+ * (subgrid), así las cifras no bailan y las dos líneas quedan alineadas.
+ * Columnas tras el rótulo (cada una incluye los 2ch de separación): barra (la
+ * más ancha de mapa y medidor), 14ch («999 listas», «100%»), 20ch («1234,5 MB
+ * bajados»), 14ch («99 en curso»), 17ch («999 pendientes»), 16ch («99 a
+ * revisar») y el resto, con holgura. Velocidad con su chispa ocupa las
+ * columnas 4-5 (31ch);
+ * «restante», de la 6 al final. Lo que no quepa en su celda acaba en puntos suspensivos. */
+#summary {
+  grid-template-columns: var(--label) max-content 14ch 20ch 14ch 17ch 16ch minmax(0, 1fr);
+  column-gap: 0;
+}
+
+#summary dt {
+  grid-column: 1;
+}
+
+#summary dd {
+  grid-column: 2 / -1;
+}
+
+#summary dd.cols {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
+#summary dd.cols > * {
+  min-inline-size: 0;
+  margin-inline-end: 2ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#summary .sum-speed {
+  grid-column: 4 / 6;
+}
+
+#summary .sum-left {
+  grid-column: 6 / -1;
+}
+
+/* Con cinco fuentes y textos largos no cabe en una línea: sigue en la siguiente, sin cortar. */
+.summary dd.ladder {
+  flex-wrap: wrap;
+  gap: 0 2ch;
+}
+
+.ladder__step {
+  color: var(--fg-3);
+}
+
+.ladder__step i {
+  font-style: normal;
+}
+
+.ladder__step--done {
+  color: var(--fg-2);
+}
+
+.ladder__step--done i {
+  color: var(--ok);
+}
+
+.ladder__step--now {
+  color: var(--fg-0);
+}
+
+.ladder__step--now i {
+  color: var(--act);
+}
+
+/* ---------- Tabla de transferencias ---------- */
+
+/*
+ * Las columnas incluyen sus 2ch de separación. «Qué pasa» tiene ancho fijo porque
+ * es lo que no se puede recortar; el título se lleva lo que sobra.
+ */
+.transfers {
+  --w-src: 12ch;
+  --w-state: 17ch;
+  --w-bar: 10ch;
+  --w-speed: 11ch;
+  --w-detail: 51ch;
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+.transfers__wrap {
+  margin-block-start: 1lh;
+}
+
+/* Se desplaza por filas enteras: la de arriba nunca queda cortada bajo la cabecera fija */
+#transfers-scroll {
+  scroll-snap-type: y mandatory;
+  scroll-padding-block-start: calc(1lh + var(--gap-row));
+}
+
+.transfers tbody tr {
+  scroll-snap-align: start;
+}
+
+.transfers col.c-num { inline-size: 2ch; }
+.transfers col.c-src { inline-size: var(--w-src); }
+.transfers col.c-state { inline-size: var(--w-state); }
+.transfers col.c-bar { inline-size: var(--w-bar); }
+.transfers col.c-speed { inline-size: var(--w-speed); }
+.transfers col.c-detail { inline-size: var(--w-detail); }
+
+.transfers .meter {
+  --n: 8;
+}
+
+.transfers th,
+.transfers td {
+  block-size: 1lh;
+  padding: 0;
+  padding-inline-start: 2ch;
+  text-align: start;
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: top;
+}
+
+.transfers th:first-child,
+.transfers td:first-child {
+  padding-inline-start: 0;
+}
+
+.transfers th {
+  padding-block-end: var(--gap-row);
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  color: var(--fg-3);
+  background: var(--ink-1);
+}
+
+.transfers .num-cell {
+  color: var(--fg-3);
+}
+
+.transfers .speed {
+  text-align: end;
+}
+
+.transfers.is-final th.speed,
+.transfers.no-speed col.c-speed,
+.transfers.no-speed th.speed {
+  visibility: hidden;
+}
+
+.transfers.no-speed col.c-speed,
+.transfers.no-speed th.speed {
+  display: none;
+}
+
+.transfers tbody tr {
+  color: var(--fg-1);
+}
+
+.transfers tbody tr:hover td {
+  background: var(--ink-3);
+}
+
+/* Fila con el foco de teclado: contorno de oro por dentro y fondo de fila señalada */
+.transfers tbody tr:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.transfers tbody tr:focus-visible td {
+  background: var(--ink-3);
+}
+
+.transfers .detail {
+  color: var(--fg-2);
+}
+
+.src-link { color: inherit; text-decoration: none; cursor: pointer; }
+.src-link:hover,
+.src-link:focus-visible { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Lo terminado se aparta; lo que no ha empezado, también. Manda lo activo. */
+.transfers tr.is-done td:not(.state),
+.transfers tr.is-skipped td:not(.state) {
+  color: var(--fg-3);
+}
+
+.transfers tr.is-waiting td:not(.state) {
+  color: var(--fg-3);
+}
+
+.transfers tr.is-waiting td.title {
+  color: var(--fg-2);
+}
+
+.transfers tr.is-active td.title {
+  color: var(--fg-0);
+}
+
+.transfers tr.is-active td.detail {
+  color: var(--fg-1);
+}
+
+.state__glyph {
+  display: inline-block;
+  inline-size: 2ch;
+}
+
+/* Giro de búsqueda: un glifo braille que avanza; quieto si se pide menos movimiento */
+.spin::before {
+  content: "⠋";
+  animation: spin 800ms steps(1) infinite;
+}
+
+@keyframes spin {
+  0% { content: "⠋"; }
+  12.5% { content: "⠙"; }
+  25% { content: "⠹"; }
+  37.5% { content: "⠸"; }
+  50% { content: "⠼"; }
+  62.5% { content: "⠴"; }
+  75% { content: "⠦"; }
+  87.5% { content: "⠇"; }
+}
+
+/* ---------- Bitácora ---------- */
+
+.log {
+  display: grid;
+  grid-auto-rows: min-content;
+  align-content: start;
+  min-block-size: 0;
+}
+
+.log__item {
+  display: grid;
+  grid-template-columns: 10ch 10ch 2ch minmax(0, 1fr);
+  color: var(--fg-2);
+}
+
+/* Igual en la bitácora; la última entrada se ajusta por abajo para que seguir el final siga funcionando */
+#log-scroll {
+  scroll-snap-type: y mandatory;
+}
+
+.log__item {
+  scroll-snap-align: start;
+}
+
+.log__item:last-child {
+  scroll-snap-align: end;
+}
+
+.log__time {
+  color: var(--fg-3);
+}
+
+.log__src {
+  color: var(--fg-3);
+}
+
+.log__glyph {
+  color: var(--fg-3);
+}
+
+.log__count {
+  color: var(--fg-3);
+}
+
+.log__item--ok .log__glyph,
+.log__item--ok .log__text {
+  color: var(--ok);
+}
+
+.log__item--warn .log__glyph,
+.log__item--warn .log__text {
+  color: var(--warn);
+}
+
+.log__item--err .log__glyph,
+.log__item--err .log__text {
+  color: var(--err);
+}
+
+.log__item--note .log__text {
+  color: var(--fg-1);
+}
+
+/* ---------- Etapas de vídeo ---------- */
+
+.stages {
+  display: grid;
+  grid-auto-rows: 1lh;
+  margin-block-start: 1lh;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: var(--label) 26ch 6ch 21ch 13ch 13ch minmax(0, 1fr);
+  white-space: nowrap;
+}
+
+.stage > span {
+  padding-inline-end: 2ch;
+}
+
+.stage--head > span {
+  color: var(--fg-3);
+}
+
+.stage__name {
+  color: var(--fg-1);
+}
+
+.stage--wait > * {
+  color: var(--fg-3);
+}
+
+/* ---------- Resultado ---------- */
+
+.result {
+  display: grid;
+  grid-template-columns: 26ch minmax(0, 1fr);
+}
+
+.result__big {
+  display: block;
+  block-size: 2lh;
+  padding-block: 4px;
+}
+
+.result__state {
+  font-weight: 600;
+}
+
+.result__state--ok {
+  color: var(--ok);
+}
+
+.result__state--partial {
+  color: var(--warn);
+}
+
+.result__state--failed {
+  color: var(--err);
+}
+
+.result__failure,
+.result__data {
+  min-inline-size: 0;
+}
+
+.result__hint {
+  margin-block-start: 0.5lh;
+}
+
+.result__detail {
+  margin-block-start: 0.5lh;
+  color: var(--fg-3);
+  font-size: 14px;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.result__facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 2ch;
+  grid-auto-rows: 1lh;
+}
+
+.result__facts dt {
+  color: var(--fg-3);
+}
+
+.result__facts dd {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.result__action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 2ch;
+  margin-block-start: 1lh;
+}
+
+.result__action .btn {
+  padding-block: 0;
+  margin-block: 0;
+}
+
+.result__files {
+  display: grid;
+  grid-auto-rows: 1lh;
+  margin-block-start: 1lh;
+}
+
+.result__file {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6ch 7ch 9ch;
+  gap: 1ch;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.result__file:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.result__file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.result__file-res,
+.result__file-time,
+.result__file-size {
+  color: var(--fg-2);
+  text-align: end;
+}
+
+/* Lo que no bajó, con su motivo, en el propio resumen */
+.misses {
+  display: grid;
+  grid-auto-rows: 1lh;
+  margin-block-start: 1lh;
+}
+
+.miss {
+  display: grid;
+  grid-template-columns: 4ch 36ch 12ch 12ch minmax(0, 1fr);
+  white-space: nowrap;
+}
+
+.miss--head {
+  color: var(--fg-3);
+}
+
+/* ---------- Barra de atajos ---------- */
+
+.keys {
+  display: flex;
+  justify-content: space-between;
+  gap: 2ch;
+  padding: 0 2ch 0.5lh;
+  white-space: nowrap;
+  overflow: hidden;
+  color: var(--fg-3);
+}
+
+.keys__group {
+  display: flex;
+  gap: 2ch;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+.keys kbd {
+  font: inherit;
+  color: var(--accent);
+}
+
+.keys__right {
+  flex: none;
+}
+
+/* ---------- Diálogos ---------- */
+
+dialog.modal {
+  position: fixed;
+  inset-block-start: 4lh;
+  inset-inline-start: max(1ch, round(down, calc((100vw - var(--w, 72ch)) / 2), 1ch)); /* centrado en celda entera */
+  inset-inline-end: auto;
+  margin: 0;
+  inline-size: var(--w, 72ch);
+  max-inline-size: calc(100vw - 2ch);
+  max-block-size: calc(100vh - 6lh);
+  padding: 1.5lh 3ch;
+  border: 0;
+  background: var(--ink-1);
+  color: var(--fg-1);
+  overflow: visible;
+}
+
+dialog.modal::before {
+  content: "";
+  position: absolute;
+  inset: 0.5lh 0.5ch;
+  border: 1px solid var(--accent);
+  pointer-events: none;
+}
+
+dialog.modal::backdrop {
+  background: rgb(6 10 7 / 0.84);
+}
+
+.modal__foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 2ch;
+  margin-block-start: 1lh;
+}
+
+.modal__sum {
+  margin-inline-end: auto;
+  color: var(--fg-2);
+}
+
+.cover {
+  display: block;
+  inline-size: 25ch;
+  block-size: 10lh;
+  background: var(--ink-2);
+  object-fit: cover;
+}
+
+.cover--empty {
+  display: grid;
+  place-items: center;
+  color: var(--fg-3);
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+}
+
+.confirm {
+  display: grid;
+  grid-template-columns: 25ch minmax(0, 1fr);
+  column-gap: 3ch;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: 8ch minmax(0, 1fr);
+  grid-auto-rows: 1lh;
+  row-gap: 1lh;
+  align-content: start;
+}
+
+.form--tall {
+  grid-template-columns: 9ch minmax(0, 1fr);
+}
+
+.form__wide {
+  grid-column: 1 / -1;
+}
+
+/* Texto de dos líneas: ocupa dos filas y el hueco entre ellas, sin pisar la siguiente */
+.form__wide--2 {
+  grid-row: span 2;
+}
+
+.confirm__cap {
+  color: var(--fg-3);
+  margin-block-start: 1lh;
+}
+
+/* ---------- Bienvenida ---------- */
+
+.welcome {
+  display: grid;
+  grid-template-columns: 24ch minmax(0, 1fr);
+  column-gap: 2ch;
+  row-gap: 1lh;
+  align-items: start;
+}
+
+.welcome__wide {
+  grid-column: 1 / -1;
+}
+
+.welcome__code-line {
+  margin-block-start: 1lh;
+}
+
+.welcome__tools {
+  white-space: pre-line;
+}
+
+.welcome__tools[data-state="ready"] {
+  color: var(--ok);
+}
+
+.welcome__tools[data-state="error"] {
+  color: var(--err);
+}
+
+/* ---------- Revisar pistas ---------- */
+
+.review {
+  display: grid;
+  overflow: hidden auto;
+  max-block-size: calc(100vh - 16lh);
+  margin-block-start: 1lh;
+  margin-inline-end: -1.5ch;
+  padding-inline-end: 1.5ch;
+}
+
+.review::-webkit-scrollbar {
+  inline-size: 1ch;
+}
+
+.review::-webkit-scrollbar-thumb {
+  background: var(--edge);
+  border-inline: 3px solid var(--ink-1);
+}
+
+.review__item {
+  padding-block: 1lh 0;
+  display: grid;
+  grid-template-columns: 4ch 8ch minmax(0, 1fr) 15ch;
+  grid-auto-rows: 1lh;
+  column-gap: 0;
+  align-items: start;
+}
+
+.review__item:first-child {
+  padding-block-start: 0;
+}
+
+.review__num {
+  color: var(--fg-3);
+}
+
+.review__title {
+  grid-column: 2 / 4;
+  padding-inline-end: 2ch;
+  display: flex;
+  gap: 2ch;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.review__title b {
+  font-weight: 600;
+  color: var(--fg-0);
+}
+
+/* Título y artista ceden sitio con puntos suspensivos; la fase de la pista
+ * («no encontrada», «dudosa»…) se ve siempre entera, sin invadir los botones. */
+.review__title > * {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.review__title > :last-child {
+  flex: none;
+}
+
+/* El desplegable de opción, siempre en una línea: el texto largo acaba en
+ * puntos suspensivos y entero se lee en la lista abierta o en el title. */
+.review__field .select > button {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.review__field .select selectedcontent {
+  flex: 1;
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.review__msg {
+  grid-column: 3 / 5;
+  color: var(--fg-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.review__label {
+  grid-column: 2;
+  color: var(--fg-3);
+}
+
+.review__field {
+  grid-column: 3;
+  min-inline-size: 0;
+  padding-inline-end: 2ch;
+}
+
+.review__act {
+  grid-column: 4;
+  justify-self: stretch;
+  white-space: nowrap;
+}
+
+.review__item.is-skipped .review__title b,
+.review__item.is-skipped .review__label {
+  color: var(--fg-3);
+}
+
+/* Ancho fijo para que el botón no salte de tamaño al cambiar de texto */
+.btn--fixed {
+  display: inline-flex;
+  justify-content: space-between;
+  inline-size: 15ch;
+}
+
+/* ---------- Soulseek con cola ---------- */
+
+.queuelist {
+  display: grid;
+  grid-auto-rows: 1lh;
+  margin-block-start: 1lh;
+}
+
+.queuelist__item {
+  display: grid;
+  grid-template-columns: 4ch 24ch 15ch 20ch minmax(0, 1fr);
+  white-space: nowrap;
+}
+
+.queuelist__item > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-inline-end: 2ch;
+}
+
+.queuelist__note {
+  margin-block-start: 1lh;
+}
+
+/* ---------- Artista del álbum ---------- */
+
+.artists {
+  display: grid;
+  grid-auto-rows: 1lh;
+  justify-items: start;
+  margin-block-start: 1lh;
+}
+
+/* ---------- Atajos (F1) ---------- */
+
+.keytable {
+  display: grid;
+  grid-template-columns: 16ch 32ch 15ch minmax(0, 1fr);
+  grid-auto-rows: 1lh;
+  white-space: nowrap;
+}
+
+.keytable kbd {
+  font: inherit;
+  color: var(--accent);
+}
+
+/* ---------- Selector de escena del prototipo (no va en el programa) ---------- */
+
+.scene-picker {
+  display: flex;
+  gap: 1ch;
+  align-items: flex-start;
+  color: var(--fg-3);
+}
+
+.scene-picker .select {
+  inline-size: 34ch;
+}
+
+body.is-capture .scene-picker {
+  display: none;
+}
+
+/* ---------- Resoluciones ---------- */
+
+/* El mínimo de la ventana es 1040 x 844. Por debajo de 1085 se acorta el resumen. */
+@media (max-width: 1084px) {
+  .why {
+    display: none;
+  }
+
+  .dock {
+    grid-template-columns: minmax(0, 1fr) 42ch;
+  }
+}
+
+/* Poca altura: la tabla y la bitácora se reparten lo que queda y se desplazan */
+@media (max-height: 943px) {
+  /* Menos relleno para que quepan tres líneas en cada panel dentro de 1040x844 */
+  .work > #p-result,
+  .work > #p-transfers,
+  .work > #p-log {
+    padding-block: 1lh;
+  }
+
+  .work > .panel--transfers {
+    min-block-size: 10lh;
+  }
+
+  .work > .panel--log {
+    flex-basis: 5lh;
+    min-block-size: 5lh;
+  }
+
+  /* Con resumen final manda él: la tabla se queda en lo justo */
+  .work:has(> #p-result:not([hidden])) > .panel--transfers {
+    min-block-size: 6lh;
+  }
+
+  .work:has(> #p-result:not([hidden])) > .panel--log {
+    flex-basis: 4lh;
+    min-block-size: 4lh;
+  }
+}
+
+/* Ventana ancha: más detalle y barras más largas, sin pasar de 200 columnas */
+@media (min-width: 1360px) {
+  .transfers {
+    --w-bar: 16ch;
+    --w-detail: 72ch;
+  }
+
+  .transfers .meter {
+    --n: 14;
+  }
+
+  .dock {
+    grid-template-columns: minmax(0, 1fr) 64ch;
+  }
+}
+
+/* ---------- Preferencias del sistema ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .btn--primary::before {
+    content: "[ ";
+  }
+
+  .btn--primary::after {
+    content: " ]";
+  }
+
+  .panel::before,
+  dialog.modal::before {
+    border-color: CanvasText;
+  }
+
+  .btn:focus-visible,
+  .tab:focus-visible,
+  .step:focus-visible,
+  .barbtn:focus-visible,
+  #split:focus-visible,
+  .transfers tbody tr:focus-visible,
+  .check:has(input:focus-visible) {
+    outline: 2px solid Highlight;
+  }
+
+  .meter,
+  .map {
+    mask: none;
+    forced-color-adjust: none;
+  }
+}
+
+/* ---------- Historial ---------- */
+
+.history {
+  max-block-size: calc(100vh - 12lh);
+  overflow: hidden auto;
+  margin-inline-end: -1.5ch;
+  padding-inline-end: 1.5ch;
+}
+
+.history__row {
+  display: grid;
+  grid-template-columns: 14ch minmax(0, 1fr) 8ch auto auto;
+  gap: 1ch;
+  align-items: baseline;
+  grid-auto-rows: 1lh;
+  white-space: nowrap;
+}
+
+.history__date {
+  color: var(--fg-3);
+}
+
+.history__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history__kind {
+  color: var(--fg-2);
+}
+
+.history__row .btn {
+  padding-block: 0;
+  margin-block: 0;
+}
+
+/* ---------- Menú contextual de las filas ---------- */
+
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0 1ch;
+  border: 1px solid var(--fg-3);
+  background: var(--ink-1);
+}
+
+.menu .btn {
+  display: block;
+  inline-size: 100%;
+  padding-block: 0;
+  margin-block: 0;
+  text-align: start;
+}
+
+/* ---------- Sesiones ---------- */
+
+.session__ok {
+  color: var(--ok);
+}
+
+.sessions-menu {
+  min-inline-size: 40ch;
+  max-inline-size: 60ch;
+  padding: 0.5ch 1ch;
+}
+
+.sessions-menu .btn {
+  display: inline-block;
+  inline-size: auto;
+}
+
+.sessions-menu__row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 2ch;
+  align-items: baseline;
+  padding-block: 4px;
+}

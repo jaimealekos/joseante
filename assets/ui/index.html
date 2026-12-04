@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>joseante</title>
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-tab="video" data-job="idle">
+<div class="app" id="app">
+
+  <header class="head">
+    <h1><img class="logo" src="logo.svg" alt="joseante" width="192" height="40"></h1>
+    <dl class="stat" aria-label="Estado del trabajo">
+      <div class="stat__item"><dt>estado</dt><dd id="st-state">en reposo</dd></div>
+      <div class="stat__item"><dt>cola</dt><dd id="st-queue">vacía</dd></div>
+      <div class="stat__item"><dt>tiempo</dt><dd id="st-time">—</dd></div>
+      <div class="stat__item"><dt>avance</dt><dd id="st-progress">—</dd></div>
+    </dl>
+    <canvas id="thief" class="thief" width="160" height="48" aria-hidden="true"></canvas>
+  </header>
+
+  <section class="panel panel--src" id="p-src" aria-label="Origen">
+    <div class="panel__bar">
+      <div class="tabs" role="tablist" aria-label="Pestaña">
+        <button class="tab" role="tab" id="tab-video" aria-controls="panel-video" data-tab="video"><span class="num" aria-hidden="true">¹</span> Vídeo</button>
+        <button class="tab" role="tab" id="tab-audio" aria-controls="panel-audio" data-tab="audio"><span class="num" aria-hidden="true">²</span> Audio</button>
+      </div>
+      <!-- Los botones de la fila de abajo miden 44 px y suben 12 sobre esta: el conmutador queda encima y su zona de pulsación no baja de su fila -->
+      <div class="panel__side" id="src-side" style="position:relative;z-index:1" hidden>
+        <button class="barbtn" id="toggle-options" style="clip-path:inset(-12px 0 0)" aria-expanded="false" aria-controls="src-options"><span id="toggle-glyph" aria-hidden="true">▸</span> opciones <span class="key">alt+o</span></button>
+      </div>
+    </div>
+
+    <div class="row">
+      <label class="label" for="url">enlace</label>
+      <div class="line">
+        <input class="input grow" id="url" type="text" spellcheck="false" autocomplete="off">
+        <button class="btn" id="btn-paste"><span class="key">P</span>egar</button>
+        <button class="btn btn--primary" id="btn-go"><span class="key">D</span>escargar</button>
+        <button class="btn" id="btn-cancel" disabled><span class="key">C</span>ancelar</button>
+      </div>
+    </div>
+    <div class="row" id="url-error-row" hidden>
+      <span></span>
+      <p class="note--err" id="url-error" role="alert"></p>
+    </div>
+    <div class="row" id="detect-row" hidden>
+      <span class="label">detectado</span>
+      <div class="detect">
+        <span class="detect__text" id="detect-text" role="status"></span>
+        <span class="detect__seen" id="detect-seen" hidden></span>
+        <span class="detect__radios" id="detect-radios" role="radiogroup" aria-label="Alcance"></span>
+      </div>
+    </div>
+
+    <div id="src-options">
+      <div id="panel-video" role="tabpanel" aria-labelledby="tab-video" data-panel="video">
+        <div class="row row--gap">
+          <label class="label" for="video-quality">calidad</label>
+          <div class="line line--wide">
+            <select class="select" id="video-quality" style="width:14ch">
+              <option value="max">Máxima</option>
+              <option value="2160">2160p</option>
+              <option value="1440">1440p</option>
+              <option value="1080">1080p</option>
+              <option value="720">720p</option>
+              <option value="480">480p</option>
+            </select>
+            <span class="note">MP4 en H.264, el formato que reproduce cualquier aparato.</span>
+          </div>
+        </div>
+        <div class="row">
+          <span class="label">subtítulos</span>
+          <div class="line line--wide">
+            <label class="check"><input type="checkbox" id="subtitles"><span class="check__box" aria-hidden="true"></span>Incrustar</label>
+            <label class="label" for="subtitle-langs" style="width:8ch">idiomas</label>
+            <input class="input" id="subtitle-langs" type="text" style="width:18ch" spellcheck="false" autocomplete="off">
+          </div>
+        </div>
+        <div class="row">
+          <span class="label">recortar</span>
+          <div class="line line--wide">
+            <label class="label" for="trim-from" style="width:8ch">desde</label>
+            <input class="input" id="trim-from" type="text" style="width:14ch" spellcheck="false" autocomplete="off" placeholder="m:ss">
+            <label class="label" for="trim-to" style="width:8ch">hasta</label>
+            <input class="input" id="trim-to" type="text" style="width:14ch" spellcheck="false" autocomplete="off" placeholder="m:ss">
+          </div>
+        </div>
+        <div class="row" id="trim-error-row" hidden>
+          <span></span>
+          <p class="note--err" id="trim-error" role="alert"></p>
+        </div>
+      </div>
+
+      <div id="panel-audio" role="tabpanel" aria-labelledby="tab-audio" data-panel="audio" hidden>
+        <div class="row">
+          <span class="label">formato</span>
+          <div class="line line--wide" role="radiogroup" aria-label="Formato">
+            <label class="check check--radio"><input type="radio" name="audio-format" id="audio-mp3" value="mp3" checked><span class="check__box" aria-hidden="true"></span>MP3</label>
+            <label class="check check--radio"><input type="radio" name="audio-format" id="audio-original" value="original"><span class="check__box" aria-hidden="true"></span>Original <span class="dim">sin recodificar</span></label>
+          </div>
+        </div>
+        <div class="row">
+          <label class="label" for="mp3-bitrate">bitrate</label>
+          <div class="line line--wide">
+            <select class="select" id="mp3-bitrate" style="width:14ch"><option value="max">Máximo</option><option value="320">320 kbps</option><option value="256">256 kbps</option><option value="192">192 kbps</option><option value="160">160 kbps</option><option value="128">128 kbps</option></select>
+            <span class="note">Para lo que se convierte a MP3. Lo que llega de Soulseek no se recodifica.</span>
+          </div>
+        </div>
+        <div class="spotify">
+          <span class="label">fuentes</span>
+          <div>
+            <p class="note">Fuentes de música (Spotify, Bandcamp…). Se prueban de arriba abajo.</p>
+            <p class="note" id="sources-notice"></p>
+            <ol class="sources" id="sources" aria-label="Fuentes, en orden de prueba"></ol>
+          </div>
+          <div class="account">
+            <p class="account__wide label" id="sl-title">cuenta de Soulseek</p>
+            <label class="label" for="sl-user">usuario</label>
+            <input class="input" id="sl-user" type="text" spellcheck="false" autocomplete="off">
+            <label class="label" for="sl-pass">contraseña</label>
+            <input class="input" id="sl-pass" type="password">
+            <label class="label" for="sl-quality">calidad</label>
+            <select class="select" id="sl-quality"><option value="flac">Solo FLAC</option><option value="flacPreferido">FLAC preferido</option><option value="cualquiera">Cualquiera (FLAC o MP3)</option></select>
+            <span></span>
+            <div class="account__test">
+              <button class="btn" id="btn-test">P<span class="key">r</span>obar</button>
+              <span class="grow ellipsis note" id="test-result" role="status">Sin probar</span>
+            </div>
+            <p class="account__wide note" id="sl-note">Abrirla en otro cliente de Soulseek desconecta a joseante.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="dock">
+    <section class="panel" id="p-dest" aria-labelledby="t-dest">
+      <div class="panel__bar">
+        <h2 class="panel__title" id="t-dest"><span class="num" aria-hidden="true">³</span> <b>destino</b></h2>
+        <div class="panel__side"><button class="barbtn" id="btn-login" aria-haspopup="menu" aria-expanded="false" aria-controls="sessions-menu">sesiones<span id="sessions-count"></span> <span class="key">alt+s</span></button> <button class="barbtn" id="btn-history">historial <span class="key">alt+h</span></button></div>
+      </div>
+      <div id="dest-full">
+        <div class="row">
+          <label class="label" for="folder">carpeta</label>
+          <div class="line">
+            <input class="input grow" id="folder" type="text" spellcheck="false" autocomplete="off">
+            <button class="btn" id="btn-browse"><span class="key">E</span>xaminar</button>
+            <button class="btn" id="btn-open"><span class="key">A</span>brir</button>
+          </div>
+        </div>
+        <div class="row">
+          <span class="label">al terminar</span>
+          <div class="line line--wide">
+            <label class="check"><input type="checkbox" id="done-sound"><span class="check__box" aria-hidden="true"></span><span>Sonido</span></label>
+            <label class="check"><input type="checkbox" id="done-notify"><span class="check__box" aria-hidden="true"></span><span>Aviso</span></label>
+            <label class="check"><input type="checkbox" id="done-close"><span class="check__box" aria-hidden="true"></span><span>Cerrar</span></label>
+          </div>
+        </div>
+      </div>
+      <div class="row" id="dest-compact" hidden>
+        <span class="label">carpeta</span>
+        <div class="line line--wide">
+          <span class="grow ellipsis" id="dest-compact-text"></span>
+          <button class="btn" id="btn-dest-change">cambiar</button>
+        </div>
+      </div>
+    </section>
+    <section class="panel" id="p-queue" aria-labelledby="t-queue">
+      <div class="panel__bar"><h2 class="panel__title" id="t-queue"><span class="num" aria-hidden="true">⁴</span> <b>cola</b> <span id="queue-count">vacía</span></h2></div>
+      <ol class="queue" id="queue" tabindex="0" aria-label="Enlaces pendientes"></ol>
+    </section>
+  </div>
+
+  <main class="work" id="work">
+    <section class="panel panel--fill" id="p-result" aria-labelledby="t-result" hidden>
+      <div class="panel__bar"><h2 class="panel__title" id="t-result"><b>resultado</b></h2></div>
+      <div class="scroll" id="result" tabindex="0" aria-label="Resultado"></div>
+    </section>
+
+    <section class="panel" id="p-video" aria-labelledby="t-video" hidden>
+      <div class="panel__bar"><h2 class="panel__title" id="t-video"><span class="num" aria-hidden="true">⁵</span> <b>trabajo</b> <span id="video-title"></span></h2></div>
+      <div id="video">
+        <dl class="summary" id="video-facts"></dl>
+        <div class="stages" id="video-stages"></div>
+      </div>
+    </section>
+
+    <section class="panel panel--fill panel--transfers" id="p-transfers" aria-labelledby="t-transfers" hidden>
+      <div class="panel__bar">
+        <h2 class="panel__title" id="t-transfers"><span class="num" aria-hidden="true">⁵</span> <b>transferencias</b> <span id="transfers-title"></span></h2>
+      </div>
+      <dl class="summary" id="summary">
+        <dt>pistas</dt>
+        <dd class="cols">
+          <span class="map" id="sum-map" role="img" aria-label="Una celda por pista, del color de su estado"></span>
+          <span><span class="figure" id="sum-done"></span> <span id="sum-done-t"></span></span>
+          <span><span class="figure" id="sum-active"></span> en curso</span>
+          <span><span class="figure" id="sum-queued"></span> en cola</span>
+          <span><span class="figure" id="sum-pending"></span> <span id="sum-pending-t"></span></span>
+          <span class="st-doubtful" id="sum-review-box" hidden><span class="figure st-doubtful" id="sum-review"></span> a revisar</span>
+          <span class="st-failed" id="sum-failed-box" hidden><span class="figure st-failed" id="sum-failed"></span> <span id="sum-failed-t"></span></span>
+        </dd>
+        <dt>avance</dt>
+        <dd class="cols">
+          <span class="meter" id="sum-meter" style="--n:16;--v:0"></span>
+          <span class="figure" id="sum-percent"></span>
+          <span><span class="figure" id="sum-bytes"></span> bajados</span>
+          <span class="sum-speed"><span class="figure" id="sum-speed"></span> <span class="spark" id="sum-spark" aria-hidden="true"></span></span>
+          <span class="sum-left">restante: <span id="sum-left"></span><span class="why" id="sum-why"></span></span>
+        </dd>
+        <dt>fuentes</dt>
+        <dd class="ladder" id="sum-ladder"></dd>
+      </dl>
+      <div class="scroll transfers__wrap" id="transfers-scroll" tabindex="0" aria-label="Transferencias: una fila por pista">
+        <table class="transfers" id="transfers-table">
+          <colgroup><col class="c-num"><col class="c-title"><col class="c-src"><col class="c-state"><col class="c-bar"><col class="c-detail"><col class="c-speed"></colgroup>
+          <thead><tr><th scope="col" aria-label="Número">nº</th><th scope="col">pista</th><th scope="col">fuente</th><th scope="col">estado</th><th scope="col">avance</th><th scope="col">qué pasa</th><th scope="col" class="speed">velocidad</th></tr></thead>
+          <tbody id="transfers"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div id="split" role="separator" aria-orientation="horizontal" aria-controls="p-log" tabindex="0" aria-label="Tamaño de la bitácora" hidden></div>
+
+    <section class="panel panel--fill panel--log" id="p-log" aria-labelledby="t-log">
+      <div class="panel__bar">
+        <h2 class="panel__title" id="t-log"><span class="num" aria-hidden="true">⁶</span> <b>bitácora</b></h2>
+        <div class="panel__side">
+          <button class="barbtn" id="btn-copy-log"><span id="copy-label">copiar</span> <span class="key">alt+b</span></button>
+        </div>
+      </div>
+      <div class="scroll" id="log-scroll" tabindex="0" aria-label="Bitácora">
+        <ol class="log" id="log" role="log" aria-live="polite"></ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="keys" id="keys"></footer>
+</div>
+
+<!-- Diálogo: Confirmar álbum -->
+<dialog class="modal" id="dlg-album" style="--w:78ch" aria-labelledby="dlg-album-t">
+  <div class="panel__bar"><h2 class="panel__title" id="dlg-album-t"><b>confirmar álbum</b></h2></div>
+  <div class="confirm">
+    <div>
+      <img class="cover" id="ca-cover" alt="Portada del álbum" width="200" height="200">
+      <div class="cover cover--empty" id="ca-nocover" hidden>sin portada</div>
+      <p class="confirm__cap" id="ca-caption"></p>
+    </div>
+    <div class="form">
+      <label class="label" for="ca-artist">artista</label>
+      <select class="select" id="ca-artist" autofocus></select>
+      <label class="label" for="ca-album">álbum</label>
+      <input class="input" id="ca-album" type="text" spellcheck="false">
+      <label class="label" for="ca-year">año</label>
+      <input class="input" id="ca-year" type="text" maxlength="4" inputmode="numeric" style="width:8ch">
+      <p class="form__wide form__wide--2 note--warn" id="ca-warning" hidden>! Las pistas tienen artistas distintos;<br>se usará este en todas.</p>
+      <p class="form__wide form__wide--2 note--err" id="ca-error" hidden></p>
+      <p class="form__wide"><span class="label">carpeta</span> &nbsp;<span id="ca-folder"></span></p>
+    </div>
+  </div>
+  <div class="modal__foot">
+    <button class="btn" data-cancel>Cancelar</button>
+    <button class="btn btn--primary" data-accept>Descargar</button>
+  </div>
+</dialog>
+
+<!-- Diálogo: Confirmar playlist -->
+<dialog class="modal" id="dlg-playlist" style="--w:78ch" aria-labelledby="dlg-playlist-t">
+  <div class="panel__bar"><h2 class="panel__title" id="dlg-playlist-t"><b>confirmar playlist</b></h2></div>
+  <div class="confirm">
+    <div>
+      <img class="cover" id="cp-cover" alt="Carátula de la playlist" width="200" height="200">
+      <div class="cover cover--empty" id="cp-nocover" hidden>sin portada</div>
+      <div style="margin-block-start:1lh"><button class="btn" id="btn-cover" style="width:100%">Elegir imagen…</button></div>
+    </div>
+    <div class="form form--tall">
+      <label class="label" for="cp-name">nombre</label>
+      <input class="input" id="cp-name" type="text" spellcheck="false" autofocus>
+      <label class="label" for="cp-year">año</label>
+      <input class="input" id="cp-year" type="text" maxlength="4" inputmode="numeric" style="width:8ch">
+      <label class="label" for="cp-artist">artista</label>
+      <input class="input" id="cp-artist" type="text" spellcheck="false">
+      <p class="form__wide note--err" id="cp-error" hidden></p>
+      <p class="form__wide note">El nombre va en la carpeta y en la etiqueta Álbum.<br>Cada pista conserva su artista; se numeran por orden.</p>
+    </div>
+  </div>
+  <div class="row" style="margin-block-start:1lh">
+    <span class="label">carpeta</span>
+    <p class="ellipsis" id="cp-folder"></p>
+  </div>
+  <div class="row">
+    <span></span>
+    <p class="note">Se añade [FLAC] si todas las pistas son FLAC.</p>
+  </div>
+  <div class="row" id="cp-warning-row" hidden>
+    <span class="label">pistas</span>
+    <p class="note--warn" id="cp-warning"></p>
+  </div>
+  <div class="modal__foot">
+    <button class="btn" data-cancel>Cancelar</button>
+    <button class="btn btn--primary" data-accept>Descargar</button>
+  </div>
+</dialog>
+
+<!-- Diálogo: Bienvenida -->
+<dialog class="modal" id="dlg-welcome" style="--w:110ch" aria-labelledby="dlg-welcome-t">
+  <div class="panel__bar"><h2 class="panel__title" id="dlg-welcome-t"><b>bienvenida</b></h2></div>
+  <div class="welcome">
+    <span class="label">carpeta de descargas</span>
+    <div class="line">
+      <input class="input grow" id="welcome-folder" type="text" spellcheck="false" autocomplete="off">
+      <button class="btn" id="welcome-browse">Examinar</button>
+    </div>
+    <p class="welcome__wide note--err" id="welcome-error" hidden></p>
+
+    <span class="label">herramientas</span>
+    <p class="welcome__tools" id="welcome-tools" role="status">instalando…</p>
+
+    <span class="label">codificador de vídeo</span>
+    <p id="welcome-encoder"></p>
+
+    <span class="label">marcador del navegador</span>
+    <div>
+      <div class="line"><button class="btn" id="welcome-bookmark">Activar el marcador</button></div>
+      <div class="line welcome__code-line">
+        <input class="input grow" id="welcome-code" type="text" readonly spellcheck="false">
+        <button class="btn" id="welcome-copy">Copiar</button>
+      </div>
+      <p class="note" id="welcome-instructions"></p>
+    </div>
+
+    <span class="label">sesiones</span>
+    <div>
+      <button class="btn" id="welcome-login">Iniciar sesión en YouTube</button>
+      <p class="note" id="welcome-session-note"></p>
+    </div>
+  </div>
+  <div class="modal__foot"><button class="btn btn--primary" data-accept>Empezar</button></div>
+</dialog>
+
+<!-- Diálogo: Revisar pistas -->
+<dialog class="modal" id="dlg-review" style="--w:112ch" aria-labelledby="dlg-review-t">
+  <div class="panel__bar"><h2 class="panel__title" id="dlg-review-t"><b>revisar pistas</b> <span id="review-count"></span></h2></div>
+  <p class="note" id="review-note"></p>
+  <div class="review" id="review"></div>
+  <div class="modal__foot">
+    <span class="modal__sum" id="review-sum" role="status"></span>
+    <button class="btn" data-cancel id="review-skip-all"></button>
+    <button class="btn btn--primary" data-accept>Descargar</button>
+  </div>
+</dialog>
+
+<!-- Diálogo: Soulseek con cola. Una sola vez por trabajo. -->
+<dialog class="modal" id="dlg-queue" style="--w:108ch" aria-labelledby="dlg-queue-t">
+  <div class="panel__bar"><h2 class="panel__title" id="dlg-queue-t"><b>Soulseek con cola</b> <span id="queue-title"></span></h2></div>
+  <p>Estas pistas esperan turno en Soulseek y hay alternativa segura en otra fuente.</p>
+  <ul class="queuelist" id="queuelist"></ul>
+  <p class="note queuelist__note">Solo se pregunta una vez: la respuesta vale para todo el trabajo, también para las pistas<br>que entren en cola después. Lo que ya está bajando no se toca.</p>
+  <p class="note" id="queue-auto" hidden></p>
+  <div class="modal__foot">
+    <button class="btn" data-cancel autofocus id="queue-wait"></button>
+    <button class="btn btn--primary" data-accept id="queue-alternative" aria-describedby="queue-auto"><span id="queue-alternative-label"></span><span id="queue-countdown" aria-hidden="true" hidden></span></button>
+  </div>
+</dialog>
+
+<!-- Diálogo: Artista del álbum (YouTube) -->
+<dialog class="modal" id="dlg-artist" style="--w:68ch" aria-labelledby="dlg-artist-t">
+  <div class="panel__bar"><h2 class="panel__title" id="dlg-artist-t"><b>artista del álbum</b></h2></div>
+  <p id="artist-intro"></p>
+  <p class="note" id="artist-hint"></p>
+  <div class="artists" id="artists" role="radiogroup" aria-label="Artista"></div>
+  <div class="line">
+    <label class="check check--radio"><input type="radio" name="artist" id="artist-other"><span class="check__box" aria-hidden="true"></span>Otro:</label>
+    <input class="input grow" id="artist-other-name" type="text" aria-label="Otro artista" spellcheck="false">
+  </div>
+  <p class="note--err" id="artist-error" hidden></p>
+  <div class="modal__foot">
+    <button class="btn" data-cancel>Cancelar</button>
+    <button class="btn btn--primary" data-accept>Aceptar</button>
+  </div>
+</dialog>
+
+<!-- Menú contextual de la bitácora -->
+<div id="log-menu" popover="auto" style="position:fixed;inset:auto;margin:0;padding:0 1ch;border:1px solid var(--fg-3);background:var(--ink-1)">
+  <button class="btn" id="log-menu-copy" style="padding-block:0;margin-block:0">Copiar</button>
+</div>
+
+<!-- Menú contextual de las filas: terminadas (abrir) o fallidas y saltadas (reintentar) -->
+<div id="row-menu" class="menu" popover="auto" role="menu" aria-label="Acciones de la pista">
+  <button class="btn" id="row-menu-file" role="menuitem" tabindex="-1" data-group="done">Abrir fichero</button>
+  <button class="btn" id="row-menu-folder" role="menuitem" tabindex="-1" data-group="done">Abrir carpeta que lo contiene</button>
+  <button class="btn" id="row-menu-soulseek" role="menuitem" tabindex="-1" data-group="retry">Reintentar en Soulseek</button>
+  <button class="btn" id="row-menu-all" role="menuitem" tabindex="-1" data-group="retry">Reintentar en todas las fuentes</button>
+  <button class="btn" id="row-menu-link" role="menuitem" tabindex="-1" data-group="retry">Pegar enlace…</button>
+</div>
+
+<!-- Menú contextual de la cola -->
+<div id="sessions-menu" class="menu sessions-menu" popover="auto" role="menu" aria-label="Sesiones">
+  <div id="sessions-list"></div>
+  <p class="note" id="sessions-note">Para vídeos privados, con edad o de cuentas que exigen entrar. Firefox se usa solo si está instalado.</p>
+</div>
+<div id="queue-menu" class="menu" popover="auto" role="menu" aria-label="Acciones del enlace">
+  <button class="btn" id="queue-menu-remove" role="menuitem" tabindex="-1">Quitar de la cola</button>
+  <button class="btn" id="queue-menu-copy" role="menuitem" tabindex="-1">Copiar enlace</button>
+</div>
+
+<!-- Diálogo: Atajos -->
+<dialog class="modal" id="dlg-keys" style="--w:108ch" aria-labelledby="dlg-keys-t">
+  <div class="panel__bar"><h2 class="panel__title" id="dlg-keys-t"><b>atajos</b></h2></div>
+  <div class="keytable" id="keytable"></div>
+  <div class="modal__foot"><button class="btn" id="btn-welcome">Bienvenida</button><button class="btn" data-cancel autofocus>Cerrar</button></div>
+</dialog>
+
+<!-- Diálogo: Historial -->
+<dialog class="modal" id="dlg-history" style="--w:112ch" aria-labelledby="dlg-history-t">
+  <div class="panel__bar"><h2 class="panel__title" id="dlg-history-t"><b>historial</b></h2></div>
+  <div class="history" id="history-list" tabindex="0" aria-label="Descargas terminadas"></div>
+  <div class="modal__foot"><button class="btn" id="btn-history-close" autofocus>Cerrar</button></div>
+</dialog>
+
+<script src="ladron-personaje.js"></script>
+<script src="ladron-atrezo.js"></script>
+<script src="ladron-director.js"></script>
+<script src="ladron-escena.js"></script>
+<script src="ladron-decorado.js"></script>
+<script src="ladron-ambiente.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
