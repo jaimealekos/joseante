@@ -95,14 +95,12 @@ def shoot_thief_gif(browser):
         page.click("#step")
     canvas = page.locator("#pano")
     # A la izquierda de la habitación la app pone su texto: en el GIF sobra.
-    left = page.evaluate("LadronDecorado.layout.text.x1 + 1")
-    scale = page.evaluate("document.getElementById('pano').getBoundingClientRect().width / document.getElementById('pano').width")
     frames = []
     for _ in range(GIF_FRAMES):
         page.click("#step")
         page.evaluate("() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))")
         shot = Image.open(io.BytesIO(canvas.screenshot())).convert("RGB")
-        frames.append(shot.crop((round(left * scale), 0, shot.width, shot.height)))
+        frames.append(shot)
     context.close()
     palette = [frame.quantize(colors=64, method=Image.Quantize.MEDIANCUT) for frame in frames]
     palette[0].save(OUT / "ladron.gif", save_all=True, append_images=palette[1:], duration=GIF_FRAME_MS, loop=0, optimize=True)

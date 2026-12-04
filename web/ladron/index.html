@@ -66,11 +66,11 @@
 <body>
 <header>
   <h1>joseante · animación de la cabecera <small>pixel art, 8 fotogramas por segundo</small></h1>
-  <p class="lede">La cabecera de <a href="https://github.com/jaimealekos/joseante">joseante</a> muestra una escena en pixel art que sigue el estado del programa: búsqueda, descarga, conversión, errores y reposo. Esta página reproduce todas las escenas, los sucesos del ambiente y los dibujos. Al pulsar sobre el personaje, saluda.</p>
+  <p class="lede">La cabecera de <a href="https://github.com/jaimealekos/joseante">joseante</a> muestra una escena en pixel art que sigue el estado del programa: búsqueda, descarga, conversión, errores y reposo. Esta página reproduce todas las escenas, los sucesos del ambiente y los dibujos.</p>
 </header>
 
 <main>
-  <div class="stage-wrap"><canvas id="pano" width="418" height="48" aria-label="La habitación del ladrón"></canvas></div>
+  <div class="stage-wrap"><canvas id="pano" width="298" height="48" aria-label="La habitación del ladrón"></canvas></div>
   <div class="caption" id="caption" aria-live="polite"></div>
 
   <div class="tabs" role="tablist">
@@ -181,14 +181,16 @@ const sceneCtx = scene.getContext("2d");
 const ambient = LadronAmbiente.create({ random: Math.random });
 const MOVING = new Set(["andar", "puntillas", "correr", "correr_sin_gorro", "llevar_vinilo", "llevar_pila", "cojear"]);
 let W = 418, zoom = 3;
+/* La franja del texto del programa (a la izquierda de la jamba) no se muestra aquí. */
+const OFF = LadronDecorado.layout.text.x1 + 1;
 
 function fit() {
   const room = pano.parentElement.clientWidth - 24;
-  zoom = Math.max(1, Math.min(4, Math.floor(room / LadronAmbiente.MIN_W)));
+  zoom = Math.max(1, Math.min(4, Math.floor(room / (LadronAmbiente.MIN_W - OFF))));
   if (zoom > 3 && room / 4 < 480) zoom = 3;
-  W = LadronAmbiente.layoutFor(Math.max(LadronAmbiente.MIN_W, Math.min(LadronAmbiente.MAX_W, Math.floor(room / zoom)))).W;
-  pano.width = W; pano.height = 48;
-  pano.style.width = W * zoom + "px"; pano.style.height = 48 * zoom + "px";
+  W = LadronAmbiente.layoutFor(Math.max(LadronAmbiente.MIN_W, Math.min(LadronAmbiente.MAX_W, Math.floor(room / zoom) + OFF))).W;
+  pano.width = W - OFF; pano.height = 48;
+  pano.style.width = (W - OFF) * zoom + "px"; pano.style.height = 48 * zoom + "px";
 }
 new ResizeObserver(fit).observe(pano.parentElement);
 
@@ -406,6 +408,7 @@ function paint() {
   const input = roomInput();
   ambient.update(input);
   panoCtx.imageSmoothingEnabled = false;
+  panoCtx.setTransform(1, 0, 0, 1, -OFF, 0);
   panoCtx.clearRect(0, 0, W, 48);
   ambient.draw(panoCtx, input);
   const crop = LadronDecorado.layout.sceneCropX;
@@ -430,7 +433,7 @@ function caption(date) {
 
 pano.onclick = (e) => {
   const r = pano.getBoundingClientRect();
-  const x = ((e.clientX - r.left) / r.width) * W - (W - 160);
+  const x = ((e.clientX - r.left) / r.width) * (W - OFF) + OFF - (W - 160);
   const y = ((e.clientY - r.top) / r.height) * 48;
   if (!LadronEscena.hitThief(x, y)) return;
   if (tab === "hand") { hand.gesture = "saludo"; hand.gestureSince = clock; }
