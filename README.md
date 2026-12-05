@@ -2,7 +2,9 @@
 
 Aplicación de escritorio para Windows que descarga vídeo y audio de cualquier web compatible con [yt-dlp](https://github.com/yt-dlp/yt-dlp) y discos completos de Spotify, Bandcamp, SoundCloud y YouTube Music. Todo queda en una carpeta, convertido y etiquetado.
 
-![Cabecera animada](img/ladron.gif)
+[![Cabecera animada](img/ladron.gif)](https://jaimealekos.github.io/joseante/)
+
+**[Página de la animación: todas las escenas y dibujos →](https://jaimealekos.github.io/joseante/)**
 
 | | |
 |---|---|
