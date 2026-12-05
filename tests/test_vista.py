@@ -62,19 +62,18 @@ def real_snapshot():
 
 
 TRACKS = [
-    ("Saoko", 23.4), ("Candy", 31.8), ("La Fama (feat. The Weeknd)", 29.7), ("Bulerías", 26.1),
-    ("Chicken Teriyaki", 21.3), ("Hentai", 19.8), ("Bizcochito", 19.2), ("G3 N15", 22.6),
-    ("Motomami", 9.7), ("Diablo", 33.0), ("Delirio de Grandeza", 28.4), ("CUUUUuuuuuute", 27.9),
-    ("Como un G", 24.2), ("Abcdefg", 11.0), ("La Combi Versace (feat. Tokischa)", 34.5), ("Sakura", 20.7),
+    ("Drempels", 13.3), ("Mr. Tiddles", 46.6), ("Magnetic North", 50.4), ("Cloud Cuckoo", 80.3),
+    ("Immortal", 46.7), ("Fundamental", 87.7), ("Boileroom", 67.2), ("Bloodlock", 75.1),
+    ("Requiem", 58.4), ("Golden Arm", 54.6), ("Wavy Gravy", 71.3),
 ]
 
 
 def track(index, phase="pendiente", **fields):
     """`TrackUpdate` como lo emite el controller, con el tamaño de la maqueta."""
-    title, size_mb = TRACKS[index]
+    title, size_mb = TRACKS[index % len(TRACKS)]  # las pruebas de maquetación piden más filas que pistas
     size = fields.pop("size_mb", size_mb) * MB
     update = dict(
-        type="track", index=index, number=index + 1, title=title, artist="Rosalía",
+        type="track", index=index, number=index + 1, title=title, artist="Sasha",
         phase=phase, source="", user="", ext="", bitrate=0, fraction=0.0, bytes=0, total=0,
         speed=0.0, place=-1, waited=0.0, wait_limit=0.0, attempt=1, attempts=1, error="",
     )
@@ -114,12 +113,12 @@ def state(name="idle", tab="video", queue=(), elapsed=0.0):
     return dict(type="state", state=name, tab=tab, queue=list(queue), elapsed=elapsed)
 
 
-def job(title="Rosalía — Motomami (2022)", total=16):
+def job(title="Sasha — Airdrawndagger (2002)", total=11):
     return dict(type="job", kind="music", title=title, total=total, mp3=False)
 
 
 def video_job():
-    return dict(type="job", kind="video", total=1, mp3=False, title="Rosalía - Motomami (TikTok Live Performance)")
+    return dict(type="job", kind="video", total=1, mp3=False, title="Sasha - Airdrawndagger (Full Album)")
 
 
 def progress(stage, label, fraction=0.0, speed=0.0, eta=None, bytes_done=0):
@@ -146,7 +145,7 @@ QUEUE_BC = {"service": "bandcamp", "label": "Bandcamp", "url": "https://floating
 QUEUE_SP = {"service": "spotify", "label": "Spotify", "url": "https://open.spotify.com/album/5ll74bqtkcXlKE7wwkMq4g"}
 
 LADDER_LIVE = [
-    source("soulseek", "terminada", 4, 12), source("ytmusic", "terminada", 2, 2),
+    source("soulseek", "terminada", 3, 8), source("ytmusic", "terminada", 2, 1),
     source("youtube", "terminada", 2, 0), source("bandcamp", "terminada", 2, 0),
 ]
 
@@ -161,21 +160,16 @@ def live_events():
         waiting(5, "conectando", "vinylrip88", 14, attempt=2, attempts=3),
         waiting(6, "en-cola", "lossless_fan", 80, place=12, attempts=3),
         slsk(7, "encontrada", "mtm_archive", attempts=4),
-        slsk(8, "encontrada", "flacwarrior", attempts=6),
-        slsk(9, "encontrada", "lossless_fan", attempts=3),
-        slsk(10, "encontrada", "mtm_archive", attempts=2),
-        slsk(11, "fallida", "mtm_archive", error="mtm_archive rechazó el fichero: Too many files"),
-        track(12, "encontrada", source="ytmusic"),
-        track(13, "dudosa", source="ytmusic", error="solo hay candidatos dudosos"),
-        track(14, "dudosa", error="no se encontró en ninguna fuente"),
-        track(15, "encontrada", source="ytmusic"),
+        slsk(8, "fallida", "mtm_archive", error="mtm_archive rechazó el fichero: Too many files"),
+        track(9, "dudosa", source="ytmusic", error="solo hay candidatos dudosos"),
+        track(10, "dudosa", error="no se encontró en ninguna fuente"),
     ]
     logs = [
-        log("17:38:03", "spotify", "info", "Rosalía — Motomami (2022), 16 pistas."),
+        log("17:38:03", "spotify", "info", "Sasha — Airdrawndagger (2002), 11 pistas."),
         log("17:38:09", "soulseek", "ok", "Conectado como discos_rip."),
-        log("17:39:26", "soulseek", "info", "Termina con 12 de 16 seguras. Las otras 4 pasan a YouTube Music."),
-        log("17:40:31", "soulseek", "error", "CUUUUuuuuuute: mtm_archive rechazó el fichero: Too many files. Sin más candidatos."),
-        log("17:43:05", "soulseek", "warn", "Hentai: discos_lola no envió datos en 180 s. Candidato 2 de 3: vinylrip88."),
+        log("17:39:26", "soulseek", "info", "Termina con 8 de 11 seguras. Las otras 3 pasan a YouTube Music."),
+        log("17:40:31", "soulseek", "error", "Requiem: mtm_archive rechazó el fichero: Too many files. Sin más candidatos."),
+        log("17:43:05", "soulseek", "warn", "Fundamental: discos_lola no envió datos en 180 s. Candidato 2 de 3: vinylrip88."),
     ]
     running = state("running", "audio", [QUEUE_YT, QUEUE_BC], 316)
     blocked = soulseek_test("idle", "Sin probar", enabled=False)
@@ -183,15 +177,15 @@ def live_events():
 
 
 def search_events():
-    rows = [slsk(i, "encontrada", "flacwarrior", attempts=4) for i in range(7)]
-    rows += [track(i, "buscando", source="soulseek") for i in range(7, 11)]
-    rows += [track(i, "pendiente") for i in range(11, 16)]
+    rows = [slsk(i, "encontrada", "flacwarrior", attempts=4) for i in range(5)]
+    rows += [track(i, "buscando", source="soulseek") for i in range(5, 8)]
+    rows += [track(i, "pendiente") for i in range(8, 11)]
     logs = [
-        log("17:38:03", "spotify", "info", "Rosalía — Motomami (2022), 16 pistas."),
+        log("17:38:03", "spotify", "info", "Sasha — Airdrawndagger (2002), 11 pistas."),
         log("17:39:33", "soulseek", "warn", "Límite del servidor: 34 búsquedas cada 220 s. Las siguientes esperan su turno."),
     ]
     return [
-        job(), source("soulseek", "probando", 9, 7), *rows, *logs,
+        job(), source("soulseek", "probando", 6, 5), *rows, *logs,
         state("running", "audio", [], 91),
         progress("search", "buscando en Soulseek"),
     ]
@@ -204,10 +198,10 @@ def all_queued_events():
         waiting(2, "en-cola", "lossless_fan", 112, place=36, attempt=2, attempts=2),
         waiting(3, "en-cola", "vinylrip88", 41, attempt=2, attempts=2),
     ]
-    rows += [slsk(i, "encontrada", "lossless_fan", attempts=2) for i in range(4, 16)]
-    logs = [log("17:41:18", "soulseek", "info", "Saoko, Candy y La Fama: en la cola de lossless_fan, puestos 34 a 36.", 3)]
+    rows += [slsk(i, "encontrada", "lossless_fan", attempts=2) for i in range(4, 11)]
+    logs = [log("17:41:18", "soulseek", "info", "Drempels, Mr. Tiddles y Magnetic North: en la cola de lossless_fan, puestos 34 a 36.", 3)]
     return [
-        job(), source("soulseek", "terminada", 0, 16), *rows, *logs,
+        job(), source("soulseek", "terminada", 0, 11), *rows, *logs,
         state("running", "audio", [], 306),
         progress("download", "en cola de otros usuarios"),
     ]
@@ -215,19 +209,19 @@ def all_queued_events():
 
 def other_sources_events():
     rows = []
-    for i in range(12):
+    for i in range(7):
         rows += done_track(i, ["flacwarrior", "mtm_archive", "vinylrip88"][i % 3])
-    rows += done_track(12, user="", ext=".mp3", source="ytmusic", size_mb=7.4, bitrate=320)
+    rows += done_track(7, user="", ext=".mp3", source="ytmusic", size_mb=18.1, bitrate=320)
     rows += [
-        track(13, "convirtiendo", source="ytmusic", ext=".mp3", bitrate=320, fraction=0.64),
-        track(14, "encontrada", source="youtube"),
-        track(15, "dudosa", error="no se encontró en ninguna fuente"),
+        track(8, "convirtiendo", source="ytmusic", ext=".mp3", bitrate=320, fraction=0.64),
+        track(9, "encontrada", source="youtube"),
+        track(10, "dudosa", error="no se encontró en ninguna fuente"),
     ]
     ladder = [
-        source("soulseek", "terminada", 4, 12), source("ytmusic", "terminada", 2, 2),
+        source("soulseek", "terminada", 4, 7), source("ytmusic", "terminada", 2, 2),
         source("youtube", "terminada", 1, 1), source("bandcamp", "terminada", 1, 0),
     ]
-    logs = [log("17:44:58", "yt music", "ok", "Como un G: MP3 320 kbps, 7,4 MB.")]
+    logs = [log("17:44:58", "yt music", "ok", "Bloodlock: MP3 320 kbps, 18,1 MB.")]
     return [
         job(), *ladder, *rows, *logs, state("running", "audio", [], 423),
         progress("convert", "convirtiendo a MP3"),
@@ -236,33 +230,33 @@ def other_sources_events():
 
 def final_ok_events():
     rows = []
-    for i in range(16):
+    for i in range(11):
         rows += done_track(i, ["flacwarrior", "mtm_archive", "vinylrip88"][i % 3])
-    final = summary("Rosalía — Motomami (2022)", 16, 16, [], "16 FLAC, 383,3 MB · sin recodificar", 402, "D:\\Música\\joseante\\Rosalía - 2022 - Motomami [FLAC]")
-    logs = [log("17:44:44", "joseante", "ok", "Listo. 16 pistas guardadas en D:\\Música\\joseante\\Rosalía - 2022 - Motomami [FLAC].")]
+    final = summary("Sasha — Airdrawndagger (2002)", 11, 11, [], "11 FLAC, 651,6 MB · sin recodificar", 402, "D:\\Música\\joseante\\Sasha - 2002 - Airdrawndagger [FLAC]")
+    logs = [log("17:44:44", "joseante", "ok", "Listo. 11 pistas guardadas en D:\\Música\\joseante\\Sasha - 2002 - Airdrawndagger [FLAC].")]
     return [job(), *rows, *logs, state("finished", "audio", [], 402), final]
 
 
 def final_failed_events():
     rows = []
-    for i in range(16):
-        if i == 11:
+    for i in range(11):
+        if i == 7:
             rows.append(slsk(i, "fallida", "mtm_archive", error="mtm_archive no envió datos en 180 s"))
-        elif i == 13:
+        elif i == 9:
             rows.append(track(i, "saltada"))
-        elif i == 14:
+        elif i == 10:
             rows.append(track(i, "fallida", source="youtube", error="HTTP Error 403: Forbidden"))
-        elif i in (12, 15):
-            rows += done_track(i, user="", ext=".mp3", source="ytmusic", size_mb=7.4, bitrate=320)
+        elif i == 8:
+            rows += done_track(i, user="", ext=".mp3", source="ytmusic", size_mb=14.1, bitrate=320)
         else:
             rows += done_track(i, "mtm_archive" if i % 2 else "flacwarrior")
     failed = [
-        dict(number=12, title="CUUUUuuuuuute", phase="fallida", source="soulseek", reason="mtm_archive no envió datos en 180 s"),
-        dict(number=14, title="Abcdefg", phase="saltada", source="", reason="la saltaste en la revisión"),
-        dict(number=15, title="La Combi Versace (feat. Tokischa)", phase="fallida", source="youtube", reason="HTTP Error 403: Forbidden"),
+        dict(number=8, title="Bloodlock", phase="fallida", source="soulseek", reason="mtm_archive no envió datos en 180 s"),
+        dict(number=10, title="Golden Arm", phase="saltada", source="", reason="la saltaste en la revisión"),
+        dict(number=11, title="Wavy Gravy", phase="fallida", source="youtube", reason="HTTP Error 403: Forbidden"),
     ]
-    final = summary("Rosalía — Motomami (2022)", 13, 16, failed, "11 FLAC, 2 MP3, 278,5 MB · sin [FLAC] en la carpeta: no todas lo son", 522, "D:\\Música\\joseante\\Rosalía - 2022 - Motomami")
-    logs = [log("17:46:44", "joseante", "warn", "Listo. 13 pistas guardadas en D:\\Música\\joseante\\Rosalía - 2022 - Motomami. Faltan 3.")]
+    final = summary("Sasha — Airdrawndagger (2002)", 8, 11, failed, "7 FLAC, 1 MP3, 406,3 MB · sin [FLAC] en la carpeta: no todas lo son", 522, "D:\\Música\\joseante\\Sasha - 2002 - Airdrawndagger")
+    logs = [log("17:46:44", "joseante", "warn", "Listo. 8 pistas guardadas en D:\\Música\\joseante\\Sasha - 2002 - Airdrawndagger. Faltan 3.")]
     return [job(), *rows, *logs, state("finished", "audio", [], 522), final]
 
 
@@ -286,11 +280,11 @@ def artist_option(name, count):
     return {"name": name, "count": count, "label": f"{name}  ({count} {word})"}
 
 
-CANDIDATES = [artist_option("Rosalía", 14), artist_option("Rosalía, The Weeknd", 1), artist_option("Rosalía, Tokischa", 1)]
+CANDIDATES = [artist_option("Sasha", 9), artist_option("SASHA", 1), artist_option("Alexander Coe", 1)]
 ALBUM_DATA = {
-    "cover": COVER, "footer": "Spotify · 16 pistas", "artist": "Rosalía", "album": "Motomami", "year": "2022",
+    "cover": COVER, "footer": "Spotify · 11 pistas", "artist": "Sasha", "album": "Airdrawndagger", "year": "2002",
     "candidates": CANDIDATES, "warning": "Las pistas tienen artistas distintos;\nse usará este en todas.",
-    "folder": "Rosalía - 2022 - Motomami",
+    "folder": "Sasha - 2002 - Airdrawndagger",
 }
 PLAYLIST_DATA = {
     "cover": COVER, "name": "Lo mejor del verano", "year": "2026", "artist": "Various Artists",
@@ -303,7 +297,7 @@ PLAYLIST_DATA = {
 
 def review_item(index, title, duration, reason, matches, selected=0, skip=False, has_preview=True, message=""):
     return {
-        "index": index, "total": 16, "title": title, "artist": "Rosalía", "duration": duration,
+        "index": index, "total": 11, "title": title, "artist": "Sasha", "duration": duration,
         "reason": reason, "reason_label": reason, "selected": selected, "skip": skip,
         "original_label": "▶ Original" if has_preview else "Sin muestra", "original_enabled": has_preview,
         "listen_label": "▶ Escuchar", "matches": matches, "message": message,
@@ -324,10 +318,10 @@ REVIEW_DATA = {
     "explanation": "Escucha la original y la opción elegida; cambia de opción, pega otro enlace o salta la pista.",
     "skip_all_label": "Saltar todas",
     "items": [
-        review_item(7, "Bizcochito", "1:49", "dudosa", [web_match("YouTube · Bizcochito — ROSALÍA · 1:55 (+6 s)")], has_preview=False),
-        review_item(12, "CUUUUuuuuuute", "2:45", "no se pudo bajar", [slsk_match("Soulseek · FLAC · 2:46 (+1 s) · vinylrip88"), web_match("YouTube Music · CUUUUuuuuuute — ROSALÍA · 2:45 (+0 s)")], message="Último error: mtm_archive rechazó el fichero: Too many files"),
-        review_item(14, "Abcdefg", "1:05", "dudosa", [web_match("YouTube Music · Abcdefg — ROSALÍA · 1:13 (+8 s)"), web_match("YouTube · Abcdefg (Official Audio) — Rosalía · 1:11 (+6 s)"), slsk_match("Soulseek · FLAC · 1:05 (+0 s) · paco_rips")]),
-        review_item(15, "La Combi Versace (feat. Tokischa)", "3:42", "no encontrada", [], selected=None, skip=True, message="Ninguna fuente la tiene: pega un enlace o déjala saltada."),
+        review_item(5, "Immortal", "4:55", "dudosa", [web_match("YouTube · Immortal — Sasha · 5:01 (+6 s)")], has_preview=False),
+        review_item(8, "Bloodlock", "7:54", "no se pudo bajar", [slsk_match("Soulseek · FLAC · 7:55 (+1 s) · vinylrip88"), web_match("YouTube Music · Bloodlock — Sasha · 7:54 (+0 s)")], message="Último error: mtm_archive rechazó el fichero: Too many files"),
+        review_item(10, "Golden Arm", "5:45", "dudosa", [web_match("YouTube Music · Golden Arm — Sasha · 5:53 (+8 s)"), web_match("YouTube · Golden Arm (Original Mix) — Sasha · 5:51 (+6 s)"), slsk_match("Soulseek · FLAC · 5:45 (+0 s) · paco_rips")]),
+        review_item(11, "Wavy Gravy", "7:30", "no encontrada", [], selected=None, skip=True, message="Ninguna fuente la tiene: pega un enlace o déjala saltada."),
     ],
 }
 QUEUE_DATA = {
@@ -335,9 +329,9 @@ QUEUE_DATA = {
     "wait_value": "esperar", "wait_label": "Esperar en Soulseek",
     "alternative_value": "alternativa", "alternative_label": "Usar alternativa",
     "tracks": [
-        {"number": 7, "title": "Bizcochito", "user": "lossless_fan", "position": "puesto 12", "alternative": "YouTube Music · 1:49 (+0 s)"},
-        {"number": 8, "title": "G3 N15", "user": "lossless_fan", "position": "cola anunciada 34", "alternative": "YouTube Music · 2:58 (+1 s)"},
-        {"number": 11, "title": "Delirio de Grandeza", "user": "vinylrip88", "position": "cola anunciada 7", "alternative": "YouTube · 3:10 (+0 s)"},
+        {"number": 7, "title": "Boileroom", "user": "lossless_fan", "position": "puesto 12", "alternative": "YouTube Music · 7:04 (+0 s)"},
+        {"number": 8, "title": "Bloodlock", "user": "lossless_fan", "position": "cola anunciada 34", "alternative": "YouTube Music · 7:55 (+1 s)"},
+        {"number": 10, "title": "Golden Arm", "user": "vinylrip88", "position": "cola anunciada 7", "alternative": "YouTube · 5:45 (+0 s)"},
     ],
 }
 ARTIST_DATA = {
@@ -683,8 +677,8 @@ def test_live_scene_paints_rows_and_summary(open_view):
     assert text(page, "#st-state") == "en curso · bajando de Soulseek"
     assert text(page, "#st-queue") == "2 enlaces"
     assert text(page, "#st-time") == "5:16"
-    assert page.locator("#transfers tr").count() == 16
-    assert page.locator("#sum-map i").count() == 16
+    assert page.locator("#transfers tr").count() == 11
+    assert page.locator("#sum-map i").count() == 11
     assert text(page, "#sum-done") == "2"
     assert text(page, "#sum-active") == "4"
     assert text(page, "#sum-queued") == "1"
@@ -855,16 +849,16 @@ def test_time_left_only_has_a_figure_when_it_is_known(open_view, events, left):
 
 def test_source_ladder_follows_the_user_order_and_explains_each_source(open_view):
     page = open_view()
-    apply(page, [job(), source("soulseek", "terminada", 4, 12), source("ytmusic", "probando", 2, 2), source("youtube", "desactivada", reason="cuenta rechazada")])
+    apply(page, [job(), source("soulseek", "terminada", 3, 8), source("ytmusic", "probando", 2, 1), source("youtube", "desactivada", reason="cuenta rechazada")])
     page.wait_for_timeout(SUMMARY_WAIT_MS)
 
     steps = page.locator("#sum-ladder .ladder__step").all_inner_texts()
-    assert steps == ["✓ Soulseek 12 de 16", "▸ YouTube Music 2 de 4, busca", "– YouTube cuenta rechazada", "· Bandcamp", "– SoundCloud desmarcada"]
+    assert steps == ["✓ Soulseek 8 de 11", "▸ YouTube Music 1 de 3, busca", "– YouTube cuenta rechazada", "· Bandcamp", "– SoundCloud desmarcada"]
 
 
 def test_sources_not_needed_say_so(open_view):
     page = open_view()
-    apply(page, [job(), source("soulseek", "terminada", 0, 16)])
+    apply(page, [job(), source("soulseek", "terminada", 0, 11)])
     page.wait_for_timeout(SUMMARY_WAIT_MS)
 
     assert "– YouTube no hizo falta" in text(page, "#sum-ladder")
@@ -1107,9 +1101,9 @@ def test_final_ok_shows_result_without_summary_or_speed_column(open_view):
 
     assert text(page, "#st-state") == "terminado"
     assert text(page, "#st-progress") == "100%"
-    assert page.get_attribute("#result svg", "aria-label") == "16 de 16"
+    assert page.get_attribute("#result svg", "aria-label") == "11 de 11"
     assert "✓ Terminado" in text(page, "#result")
-    assert "16 FLAC" in text(page, "#result")
+    assert "11 FLAC" in text(page, "#result")
     assert page.is_hidden("#summary")
     assert page.is_visible("#p-transfers")
     assert "is-final" in page.get_attribute("#transfers-table", "class")
@@ -1123,7 +1117,7 @@ def test_final_with_failures_lists_each_one_with_its_reason(open_view):
     show_scene(page, "final-fallos")
 
     assert text(page, "#st-state") == "incompleto, faltan 3"
-    assert text(page, "#st-progress") == "81%"
+    assert text(page, "#st-progress") == "73%"
     assert "! Faltan 3 pistas" in text(page, "#result")
     misses = page.locator(".miss:not(.miss--head)").all_inner_texts()
     assert len(misses) == 3
@@ -1474,13 +1468,13 @@ def test_album_dialog_fills_and_answers_and_only_python_closes_it(open_view):
 
     assert open_dialogs(page) == ["dlg-album"]
     assert page.evaluate("document.activeElement.id") == "ca-artist"
-    assert page.input_value("#ca-album") == "Motomami"
+    assert page.input_value("#ca-album") == "Airdrawndagger"
     assert page.is_visible("#ca-warning")
     assert page.get_attribute("#ca-cover", "src").startswith("data:")
-    page.select_option("#ca-artist", "Rosalía, Tokischa")
+    page.select_option("#ca-artist", "Alexander Coe")
     page.click("#dlg-album [data-accept]")
 
-    assert answers(page) == [[5, {"artist": "Rosalía, Tokischa", "album": "Motomami", "year": "2022"}]]
+    assert answers(page) == [[5, {"artist": "Alexander Coe", "album": "Airdrawndagger", "year": "2002"}]]
     assert open_dialogs(page) == ["dlg-album"]
     apply(page, [dict(type="dialog_close", id=5)])
     assert open_dialogs(page) == []
@@ -1491,10 +1485,10 @@ def test_typing_asks_python_for_the_folder_and_shows_what_it_answers(open_view):
     apply(page, [dialog("album", ALBUM_DATA, 5)])
     page.fill("#ca-year", "1999")
 
-    assert calls(page, "answer") == [[5, {"artist": "Rosalía", "album": "Motomami", "year": "1999", "preview": True}]]
+    assert calls(page, "answer") == [[5, {"artist": "Sasha", "album": "Airdrawndagger", "year": "1999", "preview": True}]]
     assert answers(page) == []
-    apply(page, [dict(type="dialog_update", id=5, data={"folder": "Rosalía - 1999 - Motomami"})])
-    assert text(page, "#ca-folder") == "Rosalía - 1999 - Motomami"
+    apply(page, [dict(type="dialog_update", id=5, data={"folder": "Sasha - 1999 - Airdrawndagger"})])
+    assert text(page, "#ca-folder") == "Sasha - 1999 - Airdrawndagger"
 
 
 def test_dialog_without_cover_says_so(open_view):
@@ -1538,13 +1532,13 @@ def test_playlist_dialog_answers_and_chooses_image(open_view):
 def test_artist_dialog_answers_a_candidate_or_other(open_view):
     page = open_view()
     apply(page, [dialog("artist", ARTIST_DATA, 7)])
-    page.locator('#artists input[value="Rosalía, Tokischa"]').check()
+    page.locator('#artists input[value="Alexander Coe"]').check()
     page.click("#dlg-artist [data-accept]")
     apply(page, [dict(type="dialog_close", id=7), dialog("artist", ARTIST_DATA, 8)])
     page.fill("#artist-other-name", "Otra")
     page.click("#dlg-artist [data-accept]")
 
-    assert answers(page) == [[7, "Rosalía, Tokischa"], [8, "Otra"]]
+    assert answers(page) == [[7, "Alexander Coe"], [8, "Otra"]]
 
 
 def test_artist_other_empty_is_rejected_by_python(open_view):
@@ -1580,22 +1574,22 @@ def test_review_dialog_paints_each_item(open_view):
     page = open_view()
     apply(page, [dialog("review", REVIEW_DATA)])
 
-    assert page.locator("#review .review__num").all_inner_texts() == ["07", "12", "14", "15"]
+    assert page.locator("#review .review__num").all_inner_texts() == ["05", "08", "10", "11"]
     assert text(page, "#review-count") == "4 pistas necesitan revisión"
     assert text(page, "#review-note").startswith("Escucha la original")
     assert text(page, "#review-skip-all") == "Saltar todas"
     assert text(page, "#review-sum") == "3 para descargar · 1 saltada"
-    missing = review_row(page, 15)
+    missing = review_row(page, 11)
     assert "Sin candidatos." in missing.inner_text()
     assert missing.locator('[data-role="skip"]').is_checked()
-    assert review_row(page, 7).locator('[data-role="original"]').inner_text() == "Sin muestra"
-    assert review_row(page, 7).locator('[data-role="original"]').is_disabled()
+    assert review_row(page, 5).locator('[data-role="original"]').inner_text() == "Sin muestra"
+    assert review_row(page, 5).locator('[data-role="original"]').is_disabled()
 
 
 def test_review_listen_is_disabled_on_soulseek(open_view):
     page = open_view()
     apply(page, [dialog("review", REVIEW_DATA)])
-    row = review_row(page, 12)
+    row = review_row(page, 8)
     listen = row.locator('[data-role="listen"]')
 
     assert listen.is_disabled()
@@ -1606,14 +1600,14 @@ def test_review_listen_is_disabled_on_soulseek(open_view):
 def test_review_player_calls_and_labels_come_from_python(open_view):
     page = open_view()
     apply(page, [dialog("review", REVIEW_DATA, 11)])
-    row = review_row(page, 14)
+    row = review_row(page, 10)
     row.locator('[data-role="option"]').select_option("1")
     row.locator('[data-role="listen"]').click()
     row.locator('[data-role="original"]').click()
-    assert calls(page, "play") == [["choice", 14, 1], ["original", 14, None]]
+    assert calls(page, "play") == [["choice", 10, 1], ["original", 10, None]]
 
     original = row.locator('[data-role="original"]')
-    player = {"kind": "original", "track_index": 14, "error": ""}
+    player = {"kind": "original", "track_index": 10, "error": ""}
     apply(page, [dict(type="dialog_update", id=11, data={"player": {**player, "state": "playing", "label": "■ Parar"}})])
     assert original.inner_text() == "■ Parar"
     apply(page, [dict(type="dialog_update", id=11, data={"player": {**player, "state": "error", "label": "▶ Original", "error": "sin audio"}})])
@@ -1624,35 +1618,35 @@ def test_review_player_calls_and_labels_come_from_python(open_view):
 def test_review_listen_plays_the_pasted_link(open_view):
     page = open_view()
     apply(page, [dialog("review", REVIEW_DATA, 11)])
-    row = review_row(page, 15)
+    row = review_row(page, 11)
     assert row.locator('[data-role="listen"]').is_disabled()
 
     row.locator('[data-role="url"]').fill("https://otra")
     row.locator('[data-role="listen"]').click()
 
-    assert calls(page, "play") == [["link", 15, "https://otra"]]
+    assert calls(page, "play") == [["link", 11, "https://otra"]]
 
 
 def test_review_answers_every_decision_with_the_fields_of_the_controller(open_view):
     page = open_view()
     apply(page, [dialog("review", REVIEW_DATA, 12)])
-    review_row(page, 7).locator('[data-role="skip"]').check()
-    review_row(page, 12).locator('[data-role="option"]').select_option("1")
-    review_row(page, 15).locator('[data-role="url"]').fill("https://otra")
+    review_row(page, 5).locator('[data-role="skip"]').check()
+    review_row(page, 8).locator('[data-role="option"]').select_option("1")
+    review_row(page, 11).locator('[data-role="url"]').fill("https://otra")
     assert text(page, "#review-sum") == "3 para descargar · 1 saltada"
     page.click("#dlg-review [data-accept]")
 
     assert answers(page) == [[12, [
-        {"index": 7, "candidate": 0, "link": "", "skip": True},
-        {"index": 12, "candidate": 1, "link": "", "skip": False},
-        {"index": 14, "candidate": 0, "link": "", "skip": False},
-        {"index": 15, "candidate": None, "link": "https://otra", "skip": False},
+        {"index": 5, "candidate": 0, "link": "", "skip": True},
+        {"index": 8, "candidate": 1, "link": "", "skip": False},
+        {"index": 10, "candidate": 0, "link": "", "skip": False},
+        {"index": 11, "candidate": None, "link": "https://otra", "skip": False},
     ]]]
 
 
 def test_review_without_a_preselected_option_answers_no_candidate(open_view):
     page = open_view()
-    item = review_item(3, "Candy", "3:13", "no encontrada", [web_match("YouTube · Candy")], selected=None, skip=True)
+    item = review_item(3, "Magnetic North", "5:18", "no encontrada", [web_match("YouTube · Magnetic North")], selected=None, skip=True)
     apply(page, [dialog("review", {**REVIEW_DATA, "items": [item]}, 13)])
     page.click("#dlg-review [data-accept]")
 
@@ -1666,10 +1660,10 @@ def test_review_shows_row_errors_and_blocks_while_checking_links(open_view):
     assert text(page, "#review-sum") == "Comprobando enlaces…"
     assert page.is_disabled("#dlg-review [data-accept]")
 
-    apply(page, [dict(type="dialog_update", id=14, data={"checking": False, "errors": [{"index": 14, "text": "Ese enlace no vale."}]})])
+    apply(page, [dict(type="dialog_update", id=14, data={"checking": False, "errors": [{"index": 10, "text": "Ese enlace no vale."}]})])
     assert page.is_enabled("#dlg-review [data-accept]")
     assert text(page, "#review-sum") == "3 para descargar · 1 saltada"
-    assert "Ese enlace no vale." in review_row(page, 14).inner_text()
+    assert "Ese enlace no vale." in review_row(page, 10).inner_text()
 
 
 def test_review_skip_all_answers_null(open_view):
@@ -2901,7 +2895,7 @@ def media_file(index=0, name=None, size=48_200_000, width=1920, height=1080,
 def media_summary(count=1, **over):
     files = [media_file(i) for i in range(count)]
     data = dict(
-        type="summary", kind="video", title="Rosalía - Motomami (TikTok Live Performance)",
+        type="summary", kind="video", title="Sasha - Airdrawndagger (Full Album)",
         done=count, total=count, failed=[], format="", folder=r"D:\Vídeos\joseante",
         elapsed=123, text="terminado", hint="", action="", detail="", login="", files=files,
     )
@@ -2911,7 +2905,7 @@ def media_summary(count=1, **over):
 
 def failure_summary(**over):
     data = dict(
-        type="summary", kind="video", title="Rosalía - Motomami", done=0, total=1,
+        type="summary", kind="video", title="Sasha - Airdrawndagger", done=0, total=1,
         failed=[], format="", folder="", elapsed=3, text="la web ha cambiado",
         hint="Actualiza yt-dlp y se reintenta solo.",
         action="update", detail="ERROR: unable to extract player response", login="", files=[],
@@ -2922,8 +2916,8 @@ def failure_summary(**over):
 
 def history_entry(index=0, **over):
     data = dict(
-        index=index, date="2026-12-04T11:47", title="Rosalía — Motomami", url="https://open.spotify.com/album/x",
-        kind="music", folder=r"D:\Música\joseante\Rosalía", count=16, exists=True,
+        index=index, date="2026-12-04T11:47", title="Sasha — Airdrawndagger", url="https://open.spotify.com/album/x",
+        kind="music", folder=r"D:\Música\joseante\Sasha", count=16, exists=True,
     )
     data.update(over)
     return data
@@ -2949,7 +2943,7 @@ def test_video_result_shows_media_facts_and_opens_the_file(open_view):
     assert_facts_do_not_overlap(page)
 
     result = text(page, "#result")
-    assert "Rosalía - Motomami" in result
+    assert "Sasha - Airdrawndagger" in result
     assert "1920×1080" in result and "1080p" in result
     assert "H.264 + AAC" in result
     assert "3:45" in result
@@ -3061,8 +3055,8 @@ def test_failed_summary_retries_or_offers_no_action(open_view):
 
 def test_album_with_zero_done_and_failed_tracks_is_not_painted_as_a_failure(open_view):
     page = open_view()
-    failed = [dict(number=1, title="Saoko", phase="fallida", source="soulseek", reason="DRM")]
-    summary_event = summary("Rosalía — Motomami (2022)", 0, 2, failed, "2 MP3", 9, r"D:\Música\Motomami")
+    failed = [dict(number=1, title="Drempels", phase="fallida", source="soulseek", reason="DRM")]
+    summary_event = summary("Sasha — Airdrawndagger (2002)", 0, 2, failed, "2 MP3", 9, r"D:\Música\Airdrawndagger")
     summary_event.update(action="retry", hint="Comprueba la conexión.", detail="ERROR de prueba")
     apply(page, [state("finished", "audio", [], 9), summary_event])
     settle(page)
@@ -3173,14 +3167,14 @@ def test_detection_line_warns_about_a_link_already_downloaded(open_view):
     url = "https://www.youtube.com/watch?v=abc"
     page.fill("#url", url)
     apply(page, [link(url, site="YouTube", title="Un vídeo", count=1, seen={
-        "index": 0, "date": "2026-12-04T11:47", "title": "Rosalía — Motomami",
+        "index": 0, "date": "2026-12-04T11:47", "title": "Sasha — Airdrawndagger",
     })])
     settle(page)
 
     seen = page.locator("#detect-seen")
     assert seen.is_visible()
     assert "ya lo bajaste el 4 dic" in seen.inner_text()
-    assert "Rosalía — Motomami" in seen.get_attribute("title")
+    assert "Sasha — Airdrawndagger" in seen.get_attribute("title")
     assert "2026-12-04T11:47" in seen.get_attribute("title")
     assert calls(page, "submit") == []
 
