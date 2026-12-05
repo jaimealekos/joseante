@@ -4,7 +4,7 @@ Aplicación de escritorio para Windows que descarga vídeo y audio de cualquier 
 
 [![Cabecera animada](img/ladron.gif)](https://jaimealekos.github.io/joseante/)
 
-**[Página de la animación: todas las escenas y dibujos →](https://jaimealekos.github.io/joseante/)**
+[Catálogo de la animación](https://jaimealekos.github.io/joseante/)
 
 | | |
 |---|---|
