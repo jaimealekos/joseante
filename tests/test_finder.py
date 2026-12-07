@@ -259,7 +259,7 @@ def test_module_status_constants():
     )
 
 
-# --- Ampliación: orden de fuentes y Soulseek (2026-11) ----------------------
+# --- Ampliación: orden de fuentes y Soulseek ----------------------
 
 
 def make_playlist(tracks=None):
