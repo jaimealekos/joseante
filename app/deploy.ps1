@@ -49,7 +49,7 @@ if ($LASTEXITCODE -ne 0) {
     Write-Error "Las pruebas del puente han fallado (código $LASTEXITCODE); no se compila." -ErrorAction Continue
     exit 1
 }
-go -C slskpuente build -ldflags "-H=windowsgui" -o joseante-slsk.exe .
+go -C slskpuente build -trimpath -ldflags "-H=windowsgui" -o joseante-slsk.exe .
 if ($LASTEXITCODE -ne 0) {
     Write-Error "No se pudo compilar el puente (código $LASTEXITCODE); hace falta Go." -ErrorAction Continue
     exit 1
