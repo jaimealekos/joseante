@@ -1,15 +1,24 @@
-# joseante 0.2
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wordmark-dark.svg">
+    <img alt="joseante" src="docs/assets/wordmark.svg" width="380">
+  </picture>
+</h1>
 
-Aplicación de escritorio para Windows que descarga vídeo y audio de cualquier web compatible con [yt-dlp](https://github.com/yt-dlp/yt-dlp) y discos completos de Spotify, Bandcamp, SoundCloud y YouTube Music. Todo queda en una carpeta, convertido y etiquetado.
+<p align="center">
+  <a href="docs/CHANGELOG.md"><img alt="Versión" src="https://img.shields.io/github/v/release/jaimealekos/joseante?label=versi%C3%B3n"></a>
+  <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
+  <img alt="Plataforma: Windows 10 y 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-lightgrey">
+  <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776ab">
+</p>
 
-[![Cabecera animada](img/ladron.gif)](https://jaimealekos.github.io/joseante/)
+<p align="center"><strong><!-- SINOPSIS_PROGRAMA -->Descarga de vídeo y de discos completos para Windows<!-- /SINOPSIS_PROGRAMA --></strong></p>
 
-<p align="center"><a href="https://jaimealekos.github.io/joseante/">Storyboard y guion visual</a></p>
+<p align="center"><!-- DESARROLLO_PROGRAMA -->Baja vídeo de cualquier web compatible con yt-dlp y&nbsp;lo&nbsp;convierte&nbsp;a&nbsp;MP4<br><br>Baja discos y listas a partir de un enlace de Spotify, Bandcamp, SoundCloud<br>o YouTube Music, y los deja en su carpeta, etiquetados y&nbsp;con&nbsp;portada<br><br>Se le mandan enlaces desde&nbsp;el&nbsp;navegador<!-- /DESARROLLO_PROGRAMA --></p>
 
-| | |
-|---|---|
-| ![Álbum en curso](img/album.png) | ![Publicación con varios vídeos](img/tuit.png) |
-| ![Álbum terminado](img/final.png) | ![Revisión de pistas dudosas](img/revisar.png) |
+<p align="center"><a href="https://github.com/jaimealekos/joseante/releases/latest"><strong>Descargar para Windows</strong></a>: descomprimir en una carpeta y abrir&nbsp;joseante.exe</p>
+
+![Disco en curso: pistas, fuentes y bitácora](docs/screenshots/01-disco-en-curso.png)
 
 ## Funciones
 
@@ -48,6 +57,27 @@ Aplicación de escritorio para Windows que descarga vídeo y audio de cualquier 
 - Mensajes de error con la acción a tomar (iniciar sesión, vídeo privado, restricción regional, enlace roto…).
 - yt-dlp, ffmpeg, ffprobe y deno se instalan junto a la aplicación y se actualizan cada 24 h.
 - Asistente de primera ejecución: carpeta de destino, herramientas y marcador.
+
+| Revisión de pistas dudosas | Disco terminado |
+|---|---|
+| ![Revisión de pistas dudosas](docs/screenshots/02-revision.png) | ![Disco terminado](docs/screenshots/03-disco-terminado.png) |
+| **Conversión de vídeo** | **Orden de las fuentes de audio** |
+| ![Conversión de vídeo](docs/screenshots/04-video.png) | ![Orden de las fuentes de audio](docs/screenshots/05-fuentes.png) |
+
+## Requisitos
+
+- Windows 10 u 11 con WebView2 Runtime (incluido en Windows 11).
+- Para Soulseek, una cuenta propia. Si la misma cuenta se abre en otro cliente, joseante se desconecta.
+
+## Uso
+
+1. Elegir la pestaña: Vídeo o Audio.
+2. Pegar el enlace, o mandarlo desde el navegador con el marcador.
+3. Si el enlace es una lista, elegir el alcance. Si es un disco, confirmar artista, álbum, año y portada.
+4. Pulsar «Descargar». Con otro trabajo en marcha, el enlace pasa a la cola.
+5. En los discos, resolver las pistas dudosas que queden al final.
+
+F1 muestra los atajos de teclado. El letrero de la ventana abre «Acerca de».
 
 ## Búsqueda de audio
 
@@ -126,12 +156,13 @@ javascript:(function(){var u=location.href;function p(){var a=document.createEle
 
 Con la aplicación abierta, el enlace se añade a su cola; cerrada, la abre.
 
-## Requisitos
+## Privacidad
 
-- Windows 10 u 11 con WebView2 Runtime (incluido en Windows 11).
-- Para Soulseek, una cuenta propia. Si la misma cuenta se abre en otro cliente, joseante se desconecta.
+joseante no tiene servidor propio ni envía datos de uso. Se conecta a la web de cada enlace, a las fuentes de audio activas para buscar las pistas y a GitHub y gyan.dev para instalar y actualizar las herramientas. Las cookies de las sesiones, la configuración y el historial se guardan en el equipo.
 
 ## Compilación
+
+Desde `app/`:
 
 ```
 python -m pip install -r requirements.txt
@@ -144,7 +175,9 @@ Requiere Python 3.12, Go y PyInstaller; las pruebas de la interfaz, playwright. 
 
 ## Animación de la cabecera
 
-La cabecera muestra una escena en pixel art que refleja el estado del trabajo. Todas sus escenas, sucesos y dibujos se pueden ver en [jaimealekos.github.io/joseante](https://jaimealekos.github.io/joseante/).
+La cabecera muestra una escena en pixel art que refleja el estado del trabajo. Todas sus escenas, sucesos y dibujos están en [storyboard y guion visual](https://jaimealekos.github.io/joseante/).
+
+[![Cabecera animada](docs/assets/ladron.gif)](https://jaimealekos.github.io/joseante/)
 
 ## Licencia
 
